@@ -7,6 +7,7 @@ export { risco, cornisa, cornisas } from './risco.js';
 export { FAUNA, aguila } from './fauna.js';
 export { tejado, chimenea } from './tejados.js';
 export { OBRAS } from './obras.js';
+export { cabana, entablado, escalera, estacada, pasarela, plataforma, poste, tabla, viga } from './madera.js';
 const { rr, rnd, tone, line, box, disc, at, poly, INK } = D, { PI, cos, sin, hypot, max, min, round, floor } = Math;
 const uno = l => l[floor(rnd() * l.length)], FRUTA = ['#b8402c', '#e0a83a', '#6d9a3c', '#8d5a8a', '#d8ccb0', '#c9692f'];
 
@@ -38,21 +39,10 @@ export function toldo(c, w, h, col, kind) {
   for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { line(c, x * X, y * Y, x * (X + 1.9), y * (Y + 1.6), .16, '#d9c8a4'); disc(c, x * (X - .1), y * (Y - .1), .6, '#ecd6ac', { hgt: .6, lw: .18 }); }
 }
 
-// Tarima sobre pilotes: canto visto, tablas desiguales con clavos, largueros y barandilla de postes claros
-export function tarima(c, x, y, w, h) {
-  const v = h > w, L = v ? h : w, A = v ? w : h; at(c, x + w / 2, y + h / 2, v ? 90 : 0, () => {
-    c.beginPath(); c.rect(-L / 2, -A / 2, L, A); D.shade(c, 5); c.fillStyle = '#5b3a24'; c.fill(); D.noShade(c);
-    for (let X = -L / 2; X < L / 2 - .2;) { const p = min(rr(1.7, 2.4), L / 2 - X), e = rr(-.45, .35); box(c, X, -A / 2 - e * .4, p, A + e, uno(['#a4713f', '#b07c48', '#966537', '#aa7642', '#8c5d33']), { r: .1, lw: .24, grain: 1.1 }); for (const q of [-.36, .36]) disc(c, X + p / 2, A * q, .14, '#4a3527', { lw: .05 }); if (rnd() < .1) { c.fillStyle = 'rgba(40,22,30,.3)'; c.fillRect(X, -A / 2, p, A); } X += p; }
-    for (const q of [-.36, .36]) { c.fillStyle = 'rgba(40,20,30,.16)'; c.fillRect(-L / 2, A * q - .5, L, 1); }
-    for (const q of [-A / 2, A / 2]) { line(c, -L / 2, q, L / 2, q, .95); line(c, -L / 2, q, L / 2, q, .5, '#c79660'); for (let X = -L / 2, n = max(1, round(L / 9)), i = 0; i <= n; i++) disc(c, X + L * i / n, q, .78, '#f0dcb4', { hgt: .9, lw: .2 }); }
-    for (const q of [-L / 2, L / 2]) { line(c, q, -A / 2, q, A / 2, .7); line(c, q, -A / 2, q, A / 2, .35, '#c79660'); } });
-}
-
-// Puente o escalera de madera: zancas que sobresalen, peldaños, sombra debajo y pasamanos de cuerda
-export function puente(c, l, w) {
-  c.beginPath(); c.rect(-l / 2, -w / 2, l, w); D.shade(c, 4.2); c.fillStyle = '#4a2f1f'; c.fill(); D.noShade(c);
-  for (let x = -l / 2, i = 0; x < l / 2 - .1; x += 1.9, i++) box(c, x + .12, -w / 2 + .2, min(1.62, l / 2 - x), w - .4 + rr(-.3, .3), uno(['#a9743f', '#b98449', '#98673a', '#8e5f36']), { r: .12, lw: .22, grain: 1, hgt: .3 });
-  for (const y of [-w / 2, w / 2]) { box(c, -l / 2 - 1.3, y - .55, l + 2.6, 1.1, '#8a5a33', { lw: .26, grain: .7, hgt: .6 }); const n = max(1, round(l / 6)); for (let i = 0; i < n; i++) { const a = -l / 2 + l * i / n, b = -l / 2 + l * (i + 1) / n; c.beginPath(); c.moveTo(a, y); c.quadraticCurveTo((a + b) / 2, y + (y < 0 ? -1 : 1) * 1.1, b, y); D.ink(c, .42); c.lineWidth = .2; c.strokeStyle = '#e3cfa2'; c.stroke(); } for (let i = 0; i <= n; i++) disc(c, -l / 2 + l * i / n, y, .85, '#f0dcb4', { hgt: .9, lw: .22 }); }
+/** Todos los toldos de un mapa en una sola hoja. `marcos`: nombre → [x, y, ancho, alto, píxeles por unidad], como en el atlas. */
+export function hojaToldos(lista, S, createCanvas) {
+  const AN = 2048, marcos = {}; let x = 0, y = 0, fila = 0; lista.forEach(([, , w, h], i) => { const a = Math.ceil((w + 6) * S), b = Math.ceil((h + 6) * S); if (x + a > AN) { x = 0; y += fila; fila = 0; } marcos['awn' + i] = [x, y, a, b, S]; x += a; fila = max(fila, b); });
+  const cv = createCanvas(AN, max(1, y + fila)), c = cv.getContext('2d'); lista.forEach(([X, Y, w, h, col, tipo, , tela = 0], i) => { const [a, b, l, m] = marcos['awn' + i]; D.reseed(tela * 31 + round(X + w / 2)); c.save(); c.translate(a + l / 2, b + m / 2); c.scale(S, S); toldo(c, w, h, col, tipo); c.restore(); }); return { cv, marcos };
 }
 
 // Cubierta de paja de las tarimas del nido

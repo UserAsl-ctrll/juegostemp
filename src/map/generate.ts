@@ -1,10 +1,10 @@
 // semilla → map.json. Mismo `seed` y mismas opciones ⇒ mismo documento, byte a byte.
 import { SIZE, type AspectRatio, type MapDoc, type Point, type Seed, type Tiers } from './schema.ts';
-import { layout, measure, type Plan } from './engine.ts';
+import { layout, measure, tiersFor, type Plan } from './engine.ts';
 import { fromPlan, toPlan } from './document.ts';
 import { connect, encode, places } from './graph.ts';
 import { inside, rectAround } from './geometry.ts';
-import { normalize, tiersFor, toUint32 } from './seed.ts';
+import { normalize, toUint32 } from './seed.ts';
 import { validate } from './validate.ts';
 
 export interface Options { tiers?: Tiers; aspect?: AspectRatio; onReject?: (attempt: number, why: string[]) => void }

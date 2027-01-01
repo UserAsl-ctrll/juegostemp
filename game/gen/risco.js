@@ -30,8 +30,8 @@ function piedra(c, P, X, Y, r, L) {
 
 /** Escalón del risco a lo largo de `p`: borde quebrado, canto iluminado y sombra hacia el lado `baja(x, y)` → vector unitario. */
 export function cornisa(c, p, alto, baja) {
-  if (p.length < 4) return; const n = p.length - 1, C = p.map(([x, y], i) => { const [u, v] = baja(x, y), q = sin(PI * i / n) ** .6, t = 2.6 * (ruido(x * .19, y * .19, 14) - .5); return [x + u * t, y + v * t, q, u, v]; }), orilla = (k, f) => C.map(([x, y, q, u, v]) => [x + u * k * (f ? q : 1) + (k > 0 ? 1.5 : 0), y + v * k * (f ? q : 1)]);
-  c.save(); D.poly(c, [...orilla(0), ...orilla(alto * 2.3).reverse()]); c.clip(); c.filter = `blur(${alto * .42 * D.S}px)`; D.poly(c, [...orilla(-alto * .5), ...orilla(alto, 1).reverse()]); c.fillStyle = 'rgba(15,10,26,.64)'; c.fill(); c.restore();
+  if (p.length < 4) return; const n = p.length - 1, C = p.map(([x, y], i) => { const [u, v] = baja(x, y), q = max(0, sin(PI * i / n)) ** .6, t = 2.6 * (ruido(x * .19, y * .19, 14) - .5); return [x + u * t, y + v * t, q, u, v]; }), orilla = (k, f) => C.map(([x, y, q, u, v]) => [x + u * k * (f ? q : 1) + (k > 0 ? 1.5 : 0), y + v * k * (f ? q : 1)]);
+  c.save(); D.poly(c, [...orilla(0), ...orilla(alto * 2.3).reverse()]); c.clip(); const pie = [...orilla(-alto * .5), ...orilla(alto, 1).reverse()]; D.sombra(c, D.caja(pie), alto * .42, .64, z => { D.poly(z, pie); z.fillStyle = '#0f0a1a'; z.fill(); }); c.restore();
   for (let i = 1; i <= n; i++) { const [a, b, q, u, v] = C[i - 1], [d, e] = C[i]; line(c, a, b, d, e, .15 + .42 * q, 'rgba(14,10,22,.78)'); if (rnd() < .45) line(c, a - u * .7, b - v * .7, d - u * .7, e - v * .7, .1 + .2 * q, 'rgba(188,174,170,.24)'); if (rnd() < .6) { const l = rr(1.5, alto); line(c, a + u * .6, b + v * .6, a + u * l + rr(-.4, .4), b + v * l + rr(-.4, .4), rr(.1, .24), 'rgba(14,10,22,.5)'); } }
 }
 /** Cornisas repartidas por la ladera: cada una sigue la curva de nivel alrededor de (cx, cy). */

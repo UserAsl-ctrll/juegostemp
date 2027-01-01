@@ -17,9 +17,12 @@ test/matrix.sh     # dificultad con bots de 4 niveles de habilidad
 | `game/gen/aldea.js` | El generador: de un número saca el plano completo de una aldea |
 | `game/gen/casas.js` | Los planos de casa que usa el generador. Añadir un tipo de casa es añadir una línea |
 | `game/gen/pintar.js` | El pintor: de un plano saca el dibujo, las colisiones y las luces. El mismo código corre en Node y en el móvil |
+| `game/gen/plano.js` | De una semilla, el primer plano en el que se llega a todas partes, listo para pintar y jugar |
+| `game/gen/madera.js` | Toda la madera: tablas, vigas, postes, troncos, empalizada, suelos, pasarelas y escaleras. Cambiar su aspecto se hace solo aquí |
 | `game/gen/draw.js`, `furnish.js`, `terrain.js` | Cómo se dibuja cada objeto, qué muebles lleva cada habitación, la roca |
+| `game/gen/revelado.js` | Último paso de la imagen: realza la tinta y equilibra el color |
 | `game/gen/taller.js`, `game/js/aldeas.js` | Pintar en un hilo aparte dentro del móvil y guardar las 4 últimas aldeas |
-| `art/map.mjs` | El plano original, hecho a mano. Tiene la misma forma que lo que devuelve `aldea.js` |
+| `art/map.mjs`, `art/lamina.mjs` | El plano original, hecho a mano, y la función que le suma su detalle |
 | `game/js/config.js` | Equilibrio: vida, daño, precios, oleadas |
 | `game/js/sim.js` | Reglas. No depende de la pantalla y se prueba en Node |
 | `game/js/scene.js` | Dibujo con PixiJS: luces, personajes, partículas |
@@ -90,4 +93,4 @@ Otras opciones: `--frames 2..101` (etapas de la historia), `--tiers 3|4|5`, `--a
 Pruebas: `npm run test:map`, `npm run typecheck` y `npm run semillas:map -- 1 50` (validación en masa).
 Un objeto nuevo se dibuja en `P` (`game/gen/draw.js`) y se clasifica en `KINDS` (`src/map/schema.ts`).
 
-El detalle fino de los mapas (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Los animales van en `fauna.js`, la cascada y la roca que la rodea en `agua.js` y los tejados de paja en `tejados.js`. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar, y el juego no lo usa.
+El detalle fino, el mismo en los mapas y en el juego (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Los animales van en `fauna.js`, la cascada y la roca que la rodea en `agua.js` y los tejados de paja en `tejados.js`. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar. Para difuminar usa siempre `sombra` (`draw.js`): un `filter` a tamaño completo multiplica por tres el tiempo de pintado en el móvil.
