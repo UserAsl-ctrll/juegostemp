@@ -54,8 +54,8 @@ export function boards(c, x, y, w, h, col, pw = 1.9) { // las tablas van en vert
     for (let i = 0; i < h * .55; i++) { c.fillStyle = tone(col, rnd() < .7 ? .5 : 1.35, .4); c.fillRect(a + rr(.15, v - .2), y + rr(0, h - 2), .1, rr(.8, 3.2)); }
     c.fillStyle = tone(col, .15, .8); for (const n of [y + .9, y + h - 1.15]) { c.fillRect(a + .35, n, .24, .24); c.fillRect(a + v - .6, n, .24, .24); } }
 }
-export function bricks(c, x0, y0, x1, y1, col, { rh = 2, wmin = 2.2, wmax = 4, jit = .1, gap = .22 } = {}) { // pinta adoquines en el rectángulo (usar con clip)
-  c.fillStyle = tone(col, .68); c.fillRect(x0, y0, x1 - x0, y1 - y0);
+export function bricks(c, x0, y0, x1, y1, col, { rh = 2, wmin = 2.2, wmax = 4, jit = .1, gap = .22, junta = .68 } = {}) { // pinta adoquines en el rectángulo (usar con clip)
+  c.fillStyle = tone(col, junta); c.fillRect(x0, y0, x1 - x0, y1 - y0);
   for (let y = y0; y < y1; y += rh) { let x = x0 - rr(0, wmax); while (x < x1) { const w = rr(wmin, wmax), k = rr(.9 - jit, 1.06 + jit); rrect(c, x, y, w - gap, rh - gap, .35); c.fillStyle = tone(col, k); c.fill(); if (rnd() < .5) { c.fillStyle = tone(col, 1.3, .3); c.fillRect(x + .3, y + .15, w - 1, .16); } if (rnd() < .12) line(c, x + rr(.3, w - .6), y + .3, x + rr(.3, w - .6), y + rh - .5, .09, tone(col, .45, .7)); x += w; } }
 }
 // --- Objetos: dibujados mirando "hacia abajo" (la espalda, -y, contra la pared) ------------

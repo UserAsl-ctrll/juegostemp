@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import type { AspectRatio, MapDoc, Tiers } from './schema.ts';
 import { SIZE } from './schema.ts';
 import { generate } from './generate.ts';
-import { renderBase, renderGrid } from './render.ts';
+import { renderBase, renderGrid, renderHandmade } from './render.ts';
 import { imageApiFromEnv, restyle, stylePrompt } from './style.ts';
 import { validate } from './validate.ts';
 
@@ -21,16 +21,19 @@ const USAGE = `gen-map --seed <id> --out <carpeta> [opciones]
   --aspect 2:3|3:4  proporción (por defecto 2:3)
   --scale 2..10     píxeles por unidad, par (por defecto 4: 2256×3384)
   --json-only       solo map.json, sin pintar
+  --handmade        pinta el plano hecho a mano del juego (art/map.mjs): lamina.png
   --from <map.json> no genera: vuelve a pintar un map.json existente (también editado a mano)`;
 
 async function main() {
-  const { values: o } = parseArgs({ options: { seed: { type: 'string' }, out: { type: 'string' }, grid: { type: 'boolean' }, 'render-ref': { type: 'boolean' }, tiers: { type: 'string' }, aspect: { type: 'string' }, scale: { type: 'string' }, 'json-only': { type: 'boolean' }, from: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+  const { values: o } = parseArgs({ options: { seed: { type: 'string' }, out: { type: 'string' }, grid: { type: 'boolean' }, 'render-ref': { type: 'boolean' }, tiers: { type: 'string' }, aspect: { type: 'string' }, scale: { type: 'string' }, 'json-only': { type: 'boolean' }, from: { type: 'string' }, handmade: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   if (o.help) return console.log(USAGE);
-  if (!o.out || !o.seed && !o.from) throw new Error('Faltan --seed y --out\n\n' + USAGE);
+  if (!o.out || !o.seed && !o.from && !o.handmade) throw new Error('Faltan --seed y --out\n\n' + USAGE);
   if (o.tiers && !/^[345]$/.test(o.tiers)) throw new Error('--tiers admite 3, 4 o 5'); if (o.aspect && !(o.aspect in SIZE)) throw new Error('--aspect admite 2:3 o 3:4');
   const scale = Number(o.scale ?? 4); if (![2, 4, 6, 8, 10].includes(scale)) throw new Error('--scale admite 2, 4, 6, 8 o 10');
   const dir = resolve(o.out), t0 = Date.now(), put = async (name: string, data: string | Buffer) => { await writeFile(join(dir, name), data); console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)} s  ${join(dir, name)}`); };
   await mkdir(dir, { recursive: true });
+  // @ts-ignore módulo JavaScript sin tipos
+  if (o.handmade) return put('lamina.png', await (await renderHandmade(await import('../../art/map.mjs'), scale)).encode('png'));
   let doc: MapDoc; if (o.from) { doc = JSON.parse(await readFile(o.from, 'utf8')); const bad = validate(doc); if (bad.length) console.warn('Aviso, el mapa tiene problemas:\n  ' + bad.join('\n  ')); } else doc = await generate(o.seed!, { tiers: o.tiers ? Number(o.tiers) as Tiers : undefined, aspect: o.aspect as AspectRatio | undefined });
   if (!o.from) await put('map.json', JSON.stringify(doc));
   console.log(`         ${doc.meta.name}: ${doc.meta.elevationTiers} cotas, ${doc.buildings.length} edificios, ${doc.props.length} objetos`);

@@ -57,6 +57,7 @@ De una semilla salen un `map.json` (la fuente de verdad) y su imagen cenital, co
 ```
 npm install
 npx gen-map --seed villa-del-cuervo --out salida --grid
+npx gen-map --handmade --out salida                  # la lámina: el pueblo hecho a mano (art/map.mjs; sus añadidos, en `lamina` y `relieve`)
 npx gen-map --from salida/map.json --out salida      # repinta un map.json, también si lo has editado a mano
 ```
 
