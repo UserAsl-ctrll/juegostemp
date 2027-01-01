@@ -20,12 +20,13 @@ const USAGE = `gen-map --seed <id> --out <carpeta> [opciones]
   --tiers 3|4|5     número de cotas (por defecto lo decide la semilla)
   --aspect 2:3|3:4  proporción (por defecto 2:3)
   --scale 2..10     píxeles por unidad, par (por defecto 4: 2256×3384)
+  --roofs           además, otra versión con las casas techadas y humo en las chimeneas (_tejados.png)
   --json-only       solo map.json, sin pintar
   --handmade        pinta el plano hecho a mano del juego (art/map.mjs): lamina.png
   --from <map.json> no genera: vuelve a pintar un map.json existente (también editado a mano)`;
 
 async function main() {
-  const { values: o } = parseArgs({ options: { seed: { type: 'string' }, out: { type: 'string' }, grid: { type: 'boolean' }, 'render-ref': { type: 'boolean' }, tiers: { type: 'string' }, aspect: { type: 'string' }, scale: { type: 'string' }, 'json-only': { type: 'boolean' }, from: { type: 'string' }, handmade: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
+  const { values: o } = parseArgs({ options: { seed: { type: 'string' }, out: { type: 'string' }, grid: { type: 'boolean' }, 'render-ref': { type: 'boolean' }, tiers: { type: 'string' }, aspect: { type: 'string' }, scale: { type: 'string' }, 'json-only': { type: 'boolean' }, from: { type: 'string' }, handmade: { type: 'boolean' }, roofs: { type: 'boolean' }, help: { type: 'boolean', short: 'h' } } });
   if (o.help) return console.log(USAGE);
   if (!o.out || !o.seed && !o.from && !o.handmade) throw new Error('Faltan --seed y --out\n\n' + USAGE);
   if (o.tiers && !/^[345]$/.test(o.tiers)) throw new Error('--tiers admite 3, 4 o 5'); if (o.aspect && !(o.aspect in SIZE)) throw new Error('--aspect admite 2:3 o 3:4');
@@ -33,12 +34,13 @@ async function main() {
   const dir = resolve(o.out), t0 = Date.now(), put = async (name: string, data: string | Buffer) => { await writeFile(join(dir, name), data); console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)} s  ${join(dir, name)}`); };
   await mkdir(dir, { recursive: true });
   // @ts-ignore módulo JavaScript sin tipos
-  if (o.handmade) return put('lamina.png', await (await renderHandmade(await import('../../art/map.mjs'), scale)).encode('png'));
+  if (o.handmade) { const plan = await import('../../art/map.mjs'); await put('lamina.png', await (await renderHandmade(plan, scale)).encode('png')); if (o.roofs) await put('lamina_tejados.png', await (await renderHandmade(plan, scale, true)).encode('png')); return; }
   let doc: MapDoc; if (o.from) { doc = JSON.parse(await readFile(o.from, 'utf8')); const bad = validate(doc); if (bad.length) console.warn('Aviso, el mapa tiene problemas:\n  ' + bad.join('\n  ')); } else doc = await generate(o.seed!, { tiers: o.tiers ? Number(o.tiers) as Tiers : undefined, aspect: o.aspect as AspectRatio | undefined });
   if (!o.from) await put('map.json', JSON.stringify(doc));
   console.log(`         ${doc.meta.name}: ${doc.meta.elevationTiers} cotas, ${doc.buildings.length} edificios, ${doc.props.length} objetos`);
   if (o['json-only']) return;
   const base = await renderBase(doc, scale), png = await base.encode('png'); await put('map_base.png', png);
+  if (o.roofs) await put('map_tejados.png', await (await renderBase(doc, scale, true)).encode('png'));
   if (o.grid) await put('map_grid.png', await renderGrid(base, doc).encode('png'));
   if (o['render-ref']) { const api = imageApiFromEnv(); if (api) await put('map_styled.png', await restyle(doc, png, api)); else { await put('map_ref.json', JSON.stringify({ image_ref: 'map_base.png', prompt: stylePrompt(doc) }, null, 2)); console.log('         Sin IMAGE_API_KEY no se llama a ninguna API: queda el encargo preparado.'); } }
 }

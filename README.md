@@ -57,7 +57,7 @@ De una semilla salen un `map.json` (la fuente de verdad) y su imagen cenital, co
 ```
 npm install
 npx gen-map --seed villa-del-cuervo --out salida --grid
-npx gen-map --handmade --out salida                  # la lámina: el pueblo hecho a mano (art/map.mjs; sus añadidos, en `lamina` y `relieve`)
+npx gen-map --handmade --roofs --out salida          # con --roofs, además, la versión con tejados y humo; la lámina: el pueblo hecho a mano (art/map.mjs; sus añadidos, en `lamina` y `relieve`)
 npx gen-map --from salida/map.json --out salida      # repinta un map.json, también si lo has editado a mano
 ```
 
@@ -82,4 +82,4 @@ Otras opciones: `--tiers 3|4|5`, `--aspect 2:3|3:4`, `--scale 2..10`, `--json-on
 Pruebas: `npm run test:map`, `npm run typecheck` y `npm run semillas:map -- 1 50` (validación en masa).
 Un objeto nuevo se dibuja en `P` (`game/gen/draw.js`) y se clasifica en `KINDS` (`src/map/schema.ts`).
 
-El detalle fino de los mapas (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar, y el juego no lo usa.
+El detalle fino de los mapas (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Los animales van en `fauna.js`, la cascada y el río en `agua.js` y los tejados de paja en `tejados.js`. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar, y el juego no lo usa.

@@ -66,7 +66,7 @@ export interface MapDoc {
 const KINDS: [PropType, string][] = [
   ['table', 'roundtable squaretable longtable bartable desk mesa counter workbench stall'], ['bed', 'bed bigbed'], ['crate', 'crate barrel sacks keg logs hay woodpile plankstack bucket'],
   ['cart', 'cart'], ['seat', 'bench stool sofa armchair gradas'], ['storage', 'chest baul cabinet wardrobe bookcase shelf rack night trough'], ['fire', 'hearth firepit oven forgefire hearthstone cauldron candle'],
-  ['rug', 'rug fur stagerug peldanos tarima'], ['light', 'lamp'], ['plant', 'plant flowerpot seto'], ['animal', 'cow sheep'], ['landmark', 'fountain well bell digsite statue crane'],
+  ['rug', 'rug fur stagerug peldanos tarima'], ['light', 'lamp'], ['plant', 'plant flowerpot seto'], ['animal', 'cow sheep horse goat pig dog hen'], ['landmark', 'fountain well bell digsite statue crane'],
 ];
 const TYPE = new Map(KINDS.flatMap(([t, k]) => k.split(' ').map(n => [n, t] as const)));
 export const propType = (kind: string): PropType => TYPE.get(kind) ?? 'decor';

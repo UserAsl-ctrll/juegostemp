@@ -11,7 +11,7 @@ test('pintar desde el JSON releído da los mismos píxeles, y la rejilla no toca
 });
 test('la lámina se pinta desde el plano hecho a mano sin modificarlo', async () => {
   // @ts-ignore módulo JavaScript sin tipos
-  const plan = await import('../../art/map.mjs'), antes = JSON.stringify(plan), a = await renderHandmade(plan, 2); assert.deepEqual([a.width, a.height], [plan.W * 2, plan.H * 2]); assert.equal(JSON.stringify(plan), antes); assert.ok(px(a).equals(px(await renderHandmade(plan, 2))));
+  const plan = await import('../../art/map.mjs'), antes = JSON.stringify(plan), a = await renderHandmade(plan, 2); assert.deepEqual([a.width, a.height], [plan.W * 2, plan.H * 2]); assert.equal(JSON.stringify(plan), antes); assert.ok(px(a).equals(px(await renderHandmade(plan, 2)))); assert.ok(!px(a).equals(px(await renderHandmade(plan, 2, true))), 'con tejados cambia');
 });
 test('pase de estilo: envía la referencia y el STYLE_LOCK, y no filtra la clave en los errores', async () => {
   const d = await generate(5); let body = '', auth = '', status = 200; const srv = createServer((q, r) => { const l: Buffer[] = []; auth = q.headers.authorization ?? ''; q.on('data', c => l.push(c)).on('end', () => { body = Buffer.concat(l).toString('latin1'); r.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify({ data: [{ b64_json: Buffer.from('IMAGEN').toString('base64') }] })); }); }); srv.listen(0); await once(srv, 'listening');

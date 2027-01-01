@@ -8,27 +8,35 @@ import { inside } from './geometry.ts';
 const LEAF = ['#4b7532', '#577b34', '#426a34', '#618238'];
 
 /** `scale`: píxeles por unidad (par, 2–10). Con 4 sale 2256×3384. */
-export function renderBase(doc: MapDoc, scale = 4): Promise<Canvas> {
+export function renderBase(doc: MapDoc, scale = 4, roofs = false): Promise<Canvas> {
   const { fogMask, heightmap: hm } = doc.terrain;
-  return renderPlan(toPlan(doc), { w: doc.meta.width, h: doc.meta.height, mask: fogMask, inside: (x, y) => hm.tier[Math.floor(y / hm.cell) * hm.cols + Math.floor(x / hm.cell)] >= 0 }, scale);
+  return renderPlan(toPlan(doc), { w: doc.meta.width, h: doc.meta.height, mask: fogMask, inside: (x, y) => hm.tier[Math.floor(y / hm.cell) * hm.cols + Math.floor(x / hm.cell)] >= 0 }, scale, roofs);
 }
 /** La lámina: el plano hecho a mano (art/map.mjs) con el mismo acabado que los mapas por semilla. */
-export function renderHandmade(original: Plan, scale = 4): Promise<Canvas> {
+export function renderHandmade(original: Plan, scale = 4, roofs = false): Promise<Canvas> {
   const plan = structuredClone({ ...original }); // el pintor anota datos en el plano: se trabaja sobre una copia
   const wall: Point[] = plan.palisades.slice(0, 4).flatMap((p: any) => p[0]), edge = wall.slice().sort((a, b) => Math.atan2(a[1] - 400, a[0] - 285) - Math.atan2(b[1] - 400, b[0] - 285));
   const extra = plan.lamina, { awnings, muebles } = extra, mas = Object.fromEntries(['light', 'grassPatches', 'trees', 'bushes', 'decks', 'props'].map(k => [k, [...plan[k], ...extra[k]]])), houses = plan.houses.map((h: any) => muebles[h.n] ? { ...h, f: [...h.f, ...muebles[h.n]] } : h);
-  return renderPlan({ ...plan, ...mas, houses, awnings: [...plan.awnings, ...awnings.map(([x, y, w, h, ...o]: any[]) => [x - w / 2, y - h / 2, w, h, ...o])], cliffs: plan.relieve }, { w: plan.W, h: plan.H, mask: plan.clouds.map(([x, y, q]: number[]) => ({ pos: [x, y], radius: Math.round(q * .62) })), inside: (x, y) => inside(edge, x, y) }, scale);
+  return renderPlan({ ...plan, ...mas, houses, awnings: [...plan.awnings, ...awnings.map(([x, y, w, h, ...o]: any[]) => [x - w / 2, y - h / 2, w, h, ...o])], cliffs: plan.relieve, abiertas: extra.abiertas }, { w: plan.W, h: plan.H, mask: plan.clouds.map(([x, y, q]: number[]) => ({ pos: [x, y], radius: Math.round(q * .62) })), inside: (x, y) => inside(edge, x, y) }, scale, roofs);
 }
 
-async function renderPlan(plan: Plan, fogAt: Fog, scale: number): Promise<Canvas> {
+/** Cubre las casas; los edificios grandes y los de `abiertas` quedan en corte para ver dentro. */
+function roof(c: any, plan: Plan) {
+  const humos: number[][] = [];
+  plan.houses.forEach((h: any, n: number) => { if (h.big || plan.abiertas?.includes(h.n)) return; let q: Point | null = null; D.at(c, h.o[0], h.o[1], h.r, () => { q = detail.tejado(c, h, n, createCanvas); }); if (q) { const a = h.r * Math.PI / 180, [x, y] = q as Point; humos.push([h.o[0] + x * Math.cos(a) - y * Math.sin(a), h.o[1] + x * Math.sin(a) + y * Math.cos(a), n]); } });
+  for (const q of humos) detail.chimenea(c, ...q);
+}
+
+async function renderPlan(plan: Plan, fogAt: Fog, scale: number, roofs: boolean): Promise<Canvas> {
   if (!Number.isInteger(scale) || scale < 2 || scale > 10 || scale % 2) throw new Error('La escala debe ser 2, 4, 6, 8 o 10');
   const { cv } = await paint(plan, scale), c = cv.getContext('2d'); // el contexto ya viene escalado a unidades
+  if (roofs) roof(c, plan);
   // lo que queda por encima de la gente: toldos, copas y el águila en su nido
   for (const [x, y, w, h, color, style, rot = 0, cloth = 0] of plan.awnings) { D.reseed(cloth * 31 + Math.round(x + w / 2)); D.at(c, x + w / 2, y + h / 2, rot, () => detail.toldo(c, w, h, color, style)); }
   plan.trees.forEach(([x, y, r]: number[], i: number) => { D.reseed(40 + i); D.at(c, x, y, 0, () => detail.copa(c, r, LEAF[i % 4])); });
-  eagle(c, plan.roost);
+  detail.aguila(c, plan.roost);
   develop(cv, scale);
-  const f = fogPixels(fogAt), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);
+  const f = fogPixels({ ...fogAt, clear: plan.falls && [plan.falls[0] + 4, plan.falls[1] + 52] }), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(fog, 0, 0, f.w, f.h); c.restore();
   return cv;
 }
@@ -43,14 +51,6 @@ function develop(cv: Canvas, scale: number) {
     const R = tint(a[i]), G = tint(a[i + 1]), B = tint(a[i + 2]); a[i] = R + edge - 4 * dark; a[i + 1] = G + edge + 2 * dark; a[i + 2] = B + edge;
   }
   c.putImageData(img, 0, 0);
-}
-
-function eagle(c: any, [x, y]: Point) {
-  D.reseed(8); D.at(c, x - 5, y - 7, 200, () => {
-    for (const s of [-1, 1]) D.at(c, 0, s * 2, 0, () => { for (let i = 9; i >= 0; i--) { const a = s * (1.95 - i * .105), l = 15 + i * .75; c.beginPath(); c.ellipse(Math.cos(a) * l * .55, Math.sin(a) * l * .55, l * .56, 1.75, a, 0, 7); c.fillStyle = i % 2 ? '#573520' : '#6b4226'; c.fill(); D.ink(c, .26); } c.beginPath(); c.ellipse(1.5, s * 4.6, 5.4, 2.6, s * .9, 0, 7); c.fillStyle = '#85532f'; c.fill(); D.ink(c, .26); });
-    for (let i = -3; i < 4; i++) D.at(c, -9, 0, i * 8, () => { c.beginPath(); c.ellipse(-4, 0, 5.4, 1.2, 0, 0, 7); c.fillStyle = i % 2 ? '#50301c' : '#643c22'; c.fill(); D.ink(c, .25); });
-    c.beginPath(); c.ellipse(-1, 0, 9.5, 3.9, 0, 0, 7); c.fillStyle = '#7b4a2b'; c.fill(); D.ink(c, .36); D.disc(c, 8.6, 0, 2.9, '#f0e6d2', { lw: .34 }); c.beginPath(); c.moveTo(10.8, -1.1); c.quadraticCurveTo(14.6, -.5, 14.8, .4); c.quadraticCurveTo(13, .9, 10.8, 1.1); c.closePath(); c.fillStyle = '#f0b52f'; c.fill(); D.ink(c, .26);
-  });
 }
 
 const LABEL = { gate: 'PORTÓN', market: 'MERCADO', plaza: 'PLAZA' } as Record<string, string>, letter = (i: number): string => (i >= 26 ? letter(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);

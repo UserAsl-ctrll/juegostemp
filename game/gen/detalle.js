@@ -1,6 +1,10 @@
 // DETALLE FINO de los mapas con riscos: copas, toldos, tarimas, roca, calles, agua y fachadas.
 // Solo dibuja: nada de aquí cambia por dónde se puede andar.
 import * as D from './draw.js';
+import { laja } from './agua.js';
+export { cascada } from './agua.js';
+export { FAUNA, aguila } from './fauna.js';
+export { tejado, chimenea } from './tejados.js';
 const { rr, rnd, tone, line, box, disc, at, poly, INK } = D, { PI, cos, sin, hypot, max, min, round, floor } = Math;
 const uno = l => l[floor(rnd() * l.length)], FRUTA = ['#b8402c', '#e0a83a', '#6d9a3c', '#8d5a8a', '#d8ccb0', '#c9692f'];
 
@@ -75,20 +79,26 @@ export function calles(c, paving, S, W, H) {
   c.restore();
 }
 
-// Agua: cae un hilo translúcido por el risco, forma una poza entre cantos y sigue ladera abajo como arroyo hasta el borde
-export function cascada(c, x, y, H) {
-  D.reseed(61); const y1 = min(H - 44, y + 62), an = v => 1.5 + 1.6 * ((v - y) / (y1 - y)), cx = v => x + sin(v * .07) * 1.1, canto = (X, Y, r) => { D.blob(c, X, Y, r, 7, .2, .85); D.shade(c, .8); c.fillStyle = tone('#7d747a', rr(.62, 1.05)); c.fill(); D.noShade(c); D.ink(c, .26); };
-  const cauce = []; for (let v = y1 + 4; v <= H + 8; v += 3) { const t = (v - y1) / (H - y1); cauce.push([x + sin(t * 5.2) * 9 * t + t * 10, v, 2.6 + t * 2.4 + rr(-.3, .3)]); }
-  const cinta = k => { c.beginPath(); cauce.forEach(([X, Y, w], i) => i ? c.lineTo(X - w * k, Y) : c.moveTo(X - w * k, Y)); [...cauce].reverse().forEach(([X, Y, w]) => c.lineTo(X + w * k, Y)); c.closePath(); };
-  cinta(1.5); c.fillStyle = 'rgba(34,28,46,.75)'; c.fill(); cinta(1); c.fillStyle = '#3d6b7c'; c.fill(); D.ink(c, .34); cinta(.62); c.fillStyle = 'rgba(112,164,178,.7)'; c.fill();
-  for (const [X, Y, w] of cauce) for (let k = 0; k < 3; k++) { const u = rr(-.8, .8) * w, l = rr(1.5, 4); line(c, X + u, Y, X + u + rr(-.5, .9), Y + l, rr(.12, .3), uno(['rgba(214,234,238,.7)', 'rgba(150,196,208,.7)', 'rgba(36,70,88,.6)'])); }
-  for (const [X, Y, w] of cauce) for (const l of [-1, 1]) if (rnd() < .8) canto(X + l * (w + rr(.4, 1.4)), Y + rr(-1, 1), rr(.8, 2)); for (let i = 3; i < cauce.length; i += 5) { const [X, Y, w] = cauce[i]; canto(X + rr(-.5, .5) * w, Y, rr(.6, 1.1)); for (let k = 0; k < 5; k++) { c.beginPath(); c.arc(X + rr(-1, 1) * w * .6, Y + 1.2 + rr(0, .8), rr(.15, .4), 0, 7); c.fillStyle = 'rgba(236,246,248,.6)'; c.fill(); } }
-  D.blob(c, cx(y1), y1 + 2, 8.5, 14, .18, .62); c.fillStyle = '#355f71'; c.fill(); D.ink(c, .36); D.blob(c, cx(y1), y1 + 1.6, 5.8, 12, .2, .6); c.fillStyle = '#5f93a4'; c.fill(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; if (a > 1 && a < 2.1) continue; canto(cx(y1) + cos(a) * 9.2, y1 + 2 + sin(a) * 6, rr(1, 2.2)); }
-  c.save(); c.globalAlpha = .8; for (let v = y; v < y1; v += 1) { const w = an(v); c.fillStyle = v % 2 ? '#5d93a6' : '#6a9fb1'; c.fillRect(cx(v) - w, v, w * 2, 1.15); } c.restore();
-  for (let i = 0; i < 150; i++) { const v = rr(y, y1), u = rr(-1, 1), l = rr(3, 11); line(c, cx(v) + u * an(v), v, cx(v + l) + u * an(v + l), min(y1, v + l), rr(.1, .36), uno(['rgba(226,242,246,.75)', 'rgba(166,206,218,.8)', 'rgba(48,92,112,.7)'])); }
-  c.fillStyle = 'rgba(26,20,38,.6)'; D.blob(c, x, y - .6, 3.2, 9, .2, .6); c.fill(); for (const [u, v, r] of [[-3.4, .2, 2.1], [3.3, .5, 1.9], [-1.5, -1.6, 1.7], [1.6, -1.5, 1.8], [-4.6, 2.6, 1.5], [4.4, 3, 1.4]]) canto(x + u, y + v, r); // labio de roca de donde nace
-  for (let i = 0; i < 34; i++) { c.beginPath(); c.arc(cx(y1) + rr(-3.4, 3.4), y1 + rr(-.6, 2), rr(.25, .8), 0, 7); c.fillStyle = `rgba(240,248,250,${rr(.25, .6)})`; c.fill(); }
-  const b = c.createRadialGradient(x, y1, 1, x, y1, 20); b.addColorStop(0, 'rgba(226,236,242,.5)'); b.addColorStop(1, 'rgba(226,236,242,0)'); c.fillStyle = b; c.fillRect(x - 20, y1 - 20, 40, 40);
+// Hierba a pincel: manchas claras de borde dentado, briznas a trazos y flecos que asoman por el límite del prado
+export function hierba(c, prados, tapado, manchas = []) {
+  D.reseed(3131); const mata = (x, y, n, l, col) => { for (let i = 0; i < n; i++) { const a = -PI / 2 + (i / max(1, n - 1) - .5) * 1.5 + rr(-.14, .14), L = l * rr(.7, 1.15), X = x + (i - n / 2) * .42; c.beginPath(); c.moveTo(X, y); c.quadraticCurveTo(X + cos(a) * L * .3, y + sin(a) * L * .7, X + cos(a) * L, y + sin(a) * L); D.ink(c, rr(.12, .24), col); } };
+  for (const p of [...prados, ...manchas]) { const xs = p.map(q => q[0]), ys = p.map(q => q[1]), x0 = min(...xs), x1 = max(...xs), y0 = min(...ys), y1 = max(...ys), area = (x1 - x0) * (y1 - y0), en = f => { const x = rr(x0, x1), y = rr(y0, y1); if (!tapado(x, y)) f(x, y); };
+    c.save(); poly(c, p); c.clip();
+    for (let i = 0; i < area / 260; i++) en((x, y) => { const R = rr(4, 11), claro = rnd() < .62, col = claro ? uno(['#a5c75c', '#98bd52', '#b3cd6c']) : uno(['#4f8a35', '#5b933b']); for (let k = 0; k < 9; k++) { D.blob(c, x + rr(-.55, .55) * R, y + rr(-.4, .4) * R, R * rr(.3, .55), 13, .24, .8); c.fillStyle = tone(col, 1, .17); c.fill(); } for (let k = 0; k < R * 2; k++) { const a = rr(0, 6.28); mata(x + cos(a) * R * .95, y + sin(a) * R * .75, 3, rr(.9, 1.7), claro ? 'rgba(58,92,36,.5)' : 'rgba(30,62,28,.55)'); } });
+    for (let i = 0; i < area / 13; i++) en((x, y) => mata(x, y, 2 + floor(rnd() * 4), rr(.8, 1.9), uno(['rgba(44,82,32,.5)', 'rgba(36,70,30,.6)', 'rgba(210,228,140,.5)']))); for (let i = 0; i < area / 420; i++) en((x, y) => { for (let k = 0; k < 4; k++) disc(c, x + rr(-1.4, 1.4), y + rr(-1, 1), .3, uno(['#f3e8c8', '#e8c24e', '#d98a8a']), { lw: .08 }); });
+    c.restore();
+    if (!manchas.includes(p)) p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < L; d += rr(.9, 2.2)) { const x = a[0] + (b[0] - a[0]) * d / L + rr(-.8, .8), y = a[1] + (b[1] - a[1]) * d / L + rr(-.6, .9); if (!tapado(x, y)) { mata(x, y, 5, rr(1.4, 2.7), 'rgba(28,54,26,.75)'); mata(x, y - .15, 4, rr(1.1, 2.2), uno(['#6ea03e', '#82b04a', '#5d9138'])); } } }); }
+}
+
+// Lajas: grandes bloques facetados repartidos en grupos sobre la roca, para romper el empedrado uniforme
+export function lajas(c, W, H, esRoca) {
+  D.reseed(8088); for (let i = 0, n = 0; i < 4000 && n < W * H / 5200; i++) { const x = rr(4, W - 4), y = rr(4, H - 4), R = rr(4.5, 9.5), cabe = r => [0, 1, 2, 3, 4, 5, 6, 7].every(k => esRoca(x + cos(k * .785) * r, y + sin(k * .785) * r)); if (!cabe(R * 1.25)) continue; n++; const col = uno(['#6f686d', '#7d7478', '#625c64', '#857b7a']), trozos = [[x, y, R]]; for (let k = 0; k < 5; k++) { const a = rr(0, 6.28), d = R * rr(.95, 1.5), q = [x + cos(a) * d, y + sin(a) * d * .8, R * rr(.2, .5)]; if (esRoca(q[0] + q[2], q[1]) && esRoca(q[0] - q[2], q[1]) && esRoca(q[0], q[1] + q[2]) && esRoca(q[0], q[1] - q[2])) trozos.push(q); } trozos.sort((a, b) => a[1] - b[1]).forEach(([X, Y, r]) => laja(c, X, Y, r, tono(col, rr(.88, 1.1)))); }
+}
+const tono = (h, k) => '#' + [1, 3, 5].map(i => min(255, round(parseInt(h.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('');
+
+// Sombra rayada a lápiz junto a los lados que no reciben luz
+export function rayas(c, orillas) {
+  D.reseed(606); for (const [x0, y0, x1, y1, nx, ny] of orillas) { const k = nx * .78 + ny * .63; if (k < .3) continue; const L = hypot(x1 - x0, y1 - y0); for (let d = rr(0, .8); d < L; d += rr(.7, 1.15)) { const x = x0 + (x1 - x0) * d / L, y = y0 + (y1 - y0) * d / L, l = rr(3, 8.5) * k; line(c, x, y, x + l * .78 + rr(-.2, .2), y + l * .63, rr(.1, .2), 'rgba(28,18,52,.34)'); } }
 }
 
 // Maleza: matas bajas, helechos y hierba junto a fachadas y murallas, solo sobre roca
