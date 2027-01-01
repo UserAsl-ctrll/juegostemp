@@ -31,7 +31,7 @@ export function fromPlan(M: Plan, meta: Omit<Meta, 'schema' | 'name' | 'width' |
   for (const [a, b] of M.garlands) add({ type: 'decor', kind: 'garland', pos: pt(a), rot: 0, path: [pt(a), pt(b)] });
 
   const center = (x: number, y: number) => X.dM[clampI(x, y)] < 17, stairs: Stairs[] = M.stairs.map(([a, b, w, k]: any, i: number) => {
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l * 7, (b[1] - a[1]) / l * 7], use: Stairs['use'] = k ? 'terrace' : center(a[0], a[1]) || center(b[0], b[1]) || M.palisades.slice(1).some((p: any) => p[0].some((q: any) => near(q, a, 40)) && l > 17 && w === 9) ? 'rampart' : 'crossing';
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = [(b[0] - a[0]) / l * 7, (b[1] - a[1]) / l * 7], use: Stairs['use'] = k === 'tarima' ? 'porch' : k ? 'terrace' : center(a[0], a[1]) || center(b[0], b[1]) || M.palisades.filter((p: any) => !p[4]).some((p: any) => p[0].some((q: any) => near(q, a, 40)) && l > 17 && w === 9) ? 'rampart' : 'crossing';
     return { id: `s${i + 1}`, a: pt(a), b: pt(b), width: r1(w), style: k === 'piedra' ? 'stone' : 'wood', use, fromTier: tierAt(a[0] - u[0], a[1] - u[1]), toTier: tierAt(b[0] + u[0], b[1] + u[1]) };
   });
 
@@ -41,13 +41,13 @@ export function fromPlan(M: Plan, meta: Omit<Meta, 'schema' | 'name' | 'width' |
   return {
     meta: { schema: SCHEMA_VERSION, ...meta, name: M.juego.nombre, width: W, height: H },
     terrain: {
-      heightmap: { cell: CELL, cols, rows, height, tier }, cliffs: X.riscos.map((c: any, i: number) => { const q = c.p[c.p.length >> 1], up = tierAt(q[0] - c.bajo[0] * 12, q[1] - c.bajo[1] * 12); return { id: `c${i + 1}`, kind: c.cae < 0 ? 'outer' : 'terrace', upperTier: c.cae < 0 ? up : Math.max(c.cae + 1, up), lowerTier: c.cae < 0 ? -1 : tierAt(q[0] + c.bajo[0] * 12, q[1] + c.bajo[1] * 12), path: poly(c.p), low: c.bajo.map((v: number) => Math.round(v * 1000) / 1000) }; }),
+      heightmap: { cell: CELL, cols, rows, height, tier }, cliffs: X.riscos.map((c: any, i: number) => { const q = c.p[c.p.length >> 1], up = tierAt(q[0] - c.bajo[0] * 12, q[1] - c.bajo[1] * 12); return { id: `c${i + 1}`, kind: c.cae < 0 ? 'outer' : 'terrace', upperTier: up, lowerTier: c.cae < 0 ? -1 : tierAt(q[0] + c.bajo[0] * 12, q[1] + c.bajo[1] * 12), path: poly(c.p), low: c.bajo.map((v: number) => Math.round(v * 1000) / 1000) }; }),
       grassPatches: M.grass.map((p: any, i: number) => ({ use: i === M.grass.length - 1 ? 'garden' : 'pasture', center: i === M.grass.length - 1 ? pt([M.crops[0] + 4, M.crops[1] + 6]) : mean(p), polygon: poly(p) })),
       fogMask: M.clouds.map(([x, y, q]: any) => ({ pos: [x, y], radius: Math.round(q * .62) })), moss: M.grassPatches.map(([x, y, radius]: any) => ({ pos: [x, y], radius })),
       sunlit: M.light.map(poly), ledges: M.ledges.map(poly), dirt: M.dirt.map(poly), ridges: M.ridges.map(([p, color, size, style]: any) => ({ path: poly(p), color, size: r1(size), ...(style ? { style } : {}) })), waterfall: M.falls ? pt(M.falls) : null,
     },
     defenses: {
-      outerWalls: [wall(M.palisades[0])], innerWalls: M.palisades.slice(1).map(wall), gates: M.gates.map((g: any, i: number) => { const inside = pt(i ? [(g.a[0] + g.b[0]) / 2, g.a[1] - 20] : M.start); return { id: g.id, a: pt(g.a), b: pt(g.b), inside, tier: tierAt(...inside) }; }),
+      outerWalls: M.palisades.filter((p: any) => p[4]).map(wall), innerWalls: M.palisades.filter((p: any) => !p[4]).map(wall), gates: M.gates.map((g: any, i: number) => { const inside = pt(i ? [(g.a[0] + g.b[0]) / 2, g.a[1] - 20] : M.start); return { id: g.id, a: pt(g.a), b: pt(g.b), inside, tier: tierAt(...inside) }; }),
       towers: M.towers.map((t: any, i: number) => ({ id: `t${i + 1}`, pos: [t.x, t.y], rot: t.r, aim: t.aim })), walkways: [...M.paving.map((p: any) => ({ kind: 'street' as const, polygon: poly(p) })), ...M.decks.map((d: any) => ({ kind: 'deck' as const, polygon: corners(d.slice(0, 4)) }))], stairs,
       openings: M.openings.map(([a, b, width]: any) => ({ a: pt(a), b: pt(b), width })), gateTurrets: M.turrets.map(([x, y, rot]: any) => ({ pos: [x, y], rot })), fort: M.fort ? { pos: [M.fort[0], M.fort[1]], rot: M.fort[2] } : null,
     },
@@ -64,7 +64,7 @@ export function toPlan(doc: Omit<MapDoc, 'graph' | 'grid'>): Plan {
   return {
     W: doc.meta.width, H: doc.meta.height, light: T.sunlit, dirt: T.dirt, ledges: T.ledges, grass: T.grassPatches.map(g => g.polygon), grassPatches: T.moss.map(m => [...m.pos, m.radius]), crops: [garden.center[0] - 4, garden.center[1] - 6], cliffs: T.cliffs, ridges: T.ridges.map(r => [r.path, r.color, r.size, r.style]), falls: T.waterfall, clouds: [],
     palisades: [...D.outerWalls, ...D.innerWalls].map(pair), gates: D.gates, towers: D.towers.map(t => ({ x: t.pos[0], y: t.pos[1], r: t.rot, aim: t.aim })), paving: D.walkways.filter(w => w.kind === 'street').map(w => w.polygon), gatesRoad: [], decks: D.walkways.filter(w => w.kind === 'deck').map(({ polygon: p }) => [...p[0], p[2][0] - p[0][0], p[2][1] - p[0][1], 0, 'v']),
-    stairs: D.stairs.map(s => [s.a, s.b, s.width, s.style === 'stone' ? 'piedra' : undefined]), openings: D.openings.map(o => [o.a, o.b, o.width]), turrets: D.gateTurrets.map(t => [...t.pos, t.rot]), fort: D.fort && [...D.fort.pos, D.fort.rot], start: D.gates[0].inside, checks: [], roost: nest,
+    stairs: D.stairs.map(s => [s.a, s.b, s.width, s.use === 'porch' ? 'tarima' : s.style === 'stone' ? 'piedra' : undefined]), openings: D.openings.map(o => [o.a, o.b, o.width]), turrets: D.gateTurrets.map(t => [...t.pos, t.rot]), fort: D.fort && [...D.fort.pos, D.fort.rot], start: D.gates[0].inside, checks: [], roost: nest,
     houses: buildings.map(b => ({ n: b.name, o: b.pos, r: b.rot, big: b.large ? 1 : undefined, rooms: b.rooms.map(r => [...r.rect, r.use, r.floor]), doors: b.doors.map(d => [...d.pos, d.axis, ...(d.width ? [d.width] : [])]), f: (indoor.get(b.id) ?? []).map(p => [p.kind, ...toLocal(b, ...p.pos).map(r1), deg(p.rot - b.rot), p.options]) })),
     tracks: is('cart_rail').map(p => p.path), awnings: is('awning').map(p => [p.pos[0] - p.size![0] / 2, p.pos[1] - p.size![1] / 2, ...p.size!, p.color, p.style, p.rot, p.options!.cloth]), trees: is('tree').map(p => [...p.pos, p.radius]), bushes: is('bush').map(p => [...p.pos, p.radius]), garlands: is('garland').map(p => p.path),
     props: loose.filter(p => !p.options?.clutter).map(p => [p.kind, ...p.pos, p.rot, p.options]), trastos: loose.filter(p => p.options?.clutter).map(p => [p.kind, ...p.pos, p.rot]),

@@ -6,6 +6,8 @@ import { pintar } from '../../game/gen/pintar.js';
 // @ts-ignore
 import * as pincel from '../../game/gen/draw.js';
 // @ts-ignore
+import * as detalle from '../../game/gen/detalle.js';
+// @ts-ignore
 import { terreno } from '../../art/terreno.mjs';
 import { createCanvas, type Canvas } from '@napi-rs/canvas';
 
@@ -18,4 +20,4 @@ export const layout = (seed: number, attempt: number, op: { cotas: number; W: nu
 export const paint = (plan: Plan, S: number): Promise<Painted> => pintar(plan, { S, createCanvas, cuadricula: false, log() {}, terreno });
 /** Recorre el mismo plano sin pintar y devuelve el suelo que se alcanza a pie desde el portón. */
 export const measure = (plan: Plan): Promise<Omit<Painted, 'cv'>> => pintar(plan, { S: 2, createCanvas, cuadricula: false, medir: true, log() {}, terreno() {} });
-export { createCanvas, pincel, type Canvas };
+export { createCanvas, pincel, detalle, type Canvas };

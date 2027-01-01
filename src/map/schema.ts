@@ -32,7 +32,7 @@ export interface Wall { path: Polygon; width: number; inner: Point } // `inner`:
 export interface Gate { id: string; a: Point; b: Point; inside: Point; tier: number }
 export interface Tower { id: string; pos: Point; rot: number; aim: number }
 export interface Walkway { kind: 'street' | 'deck'; polygon: Polygon }
-export interface Stairs { id: string; a: Point; b: Point; width: number; style: 'stone' | 'wood'; use: 'terrace' | 'rampart' | 'crossing'; fromTier: number; toTier: number }
+export interface Stairs { id: string; a: Point; b: Point; width: number; style: 'stone' | 'wood'; use: 'terrace' | 'rampart' | 'crossing' | 'porch'; fromTier: number; toTier: number }
 export interface Defenses {
   outerWalls: Wall[]; innerWalls: Wall[]; gates: Gate[]; towers: Tower[]; walkways: Walkway[]; stairs: Stairs[];
   openings: { a: Point; b: Point; width: number }[];

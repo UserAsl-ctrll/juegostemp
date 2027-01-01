@@ -1,6 +1,6 @@
 // map.json → imágenes. El pase base nunca lleva texto ni rejilla; la rejilla se dibuja encima, en otra copia.
 import type { MapDoc, Point } from './schema.ts';
-import { createCanvas, paint, pincel as D, type Canvas } from './engine.ts';
+import { createCanvas, paint, pincel as D, detalle as detail, type Canvas } from './engine.ts';
 import { toPlan } from './document.ts';
 import { fogPixels } from './fog.ts';
 
@@ -11,12 +11,24 @@ export async function renderBase(doc: MapDoc, scale = 4): Promise<Canvas> {
   if (!Number.isInteger(scale) || scale < 2 || scale > 10 || scale % 2) throw new Error('La escala debe ser 2, 4, 6, 8 o 10');
   const { cv } = await paint(toPlan(doc), scale), c = cv.getContext('2d'); // el contexto ya viene escalado a unidades
   // lo que queda por encima de la gente: toldos, copas y el águila en su nido
-  for (const p of doc.props) if (p.kind === 'awning') { D.reseed(Number(p.options?.cloth ?? 0) + 5); D.at(c, ...p.pos, p.rot, () => D.awning(c, ...p.size!, p.color, p.style)); }
-  doc.props.filter(p => p.kind === 'tree').forEach((p, i) => { D.reseed(40 + i); D.at(c, ...p.pos, (i * 37) % 45 - 22, () => D.foliage(c, p.radius, LEAF[i % 4])); });
+  for (const p of doc.props) if (p.kind === 'awning') { D.reseed(Number(p.options?.cloth ?? 0) * 31 + Math.round(p.pos[0])); D.at(c, ...p.pos, p.rot, () => detail.toldo(c, ...p.size!, p.color, p.style)); }
+  doc.props.filter(p => p.kind === 'tree').forEach((p, i) => { D.reseed(40 + i); D.at(c, ...p.pos, 0, () => detail.copa(c, p.radius, LEAF[i % 4])); });
   eagle(c, doc.districts.ceremonial.center);
+  develop(cv, scale);
   const f = fogPixels(doc), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(fog, 0, 0, f.w, f.h); c.restore();
   return cv;
+}
+
+/** Revelado: realza la línea de tinta (máscara de enfoque) y neutraliza el magenta de las sombras. */
+function develop(cv: Canvas, scale: number) {
+  const { width: w, height: h } = cv, soft = createCanvas(w, h), s = soft.getContext('2d'); s.filter = `blur(${.5 * scale}px)`; s.drawImage(cv, 0, 0);
+  const c = cv.getContext('2d'), img = c.getImageData(0, 0, w, h), a = img.data, b = s.getImageData(0, 0, w, h).data, AMOUNT = .5;
+  for (let i = 0; i < a.length; i += 4) {
+    const dark = Math.max(0, 1 - (a[i] + a[i + 1] + a[i + 2]) / 480), edge = AMOUNT * ((a[i] - b[i]) + (a[i + 1] - b[i + 1]) * 2 + (a[i + 2] - b[i + 2])) / 4; // solo luminancia: no tiñe los bordes
+    a[i] += edge - 7 * dark; a[i + 1] += edge + 6 * dark; a[i + 2] += edge;
+  }
+  c.putImageData(img, 0, 0);
 }
 
 function eagle(c: any, [x, y]: Point) {
