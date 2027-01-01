@@ -95,7 +95,8 @@ export function chronicle(doc: MapDoc): Chronicle {
 
   const outcrop = (i: number) => { const x = i % W, y = i / W | 0; return Math.sin(x * .047 + 2.1 * Math.sin(y * .031 + 1)) * Math.cos(y * .053 + 1.8 * Math.sin(x * .027)) + .22 * Math.sin(x * .19 + y * .23); }; // dónde aflora la roca en el prado
   const ground = (test: (i: number) => boolean) => { const M = new Uint8Array(W * H); for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) { const i = y * W + x; if (test(i)) M[i] = 1; } return tools.contornos(M) as Polygon[]; };
-  events.sort((a, b) => a.year - b.year);
+  const camp = Math.min(...[...life.values()].map(l => l.phases[0]).filter(p => p.kind === 'tent').map(p => p.from)); if (camp < YEARS) tell(camp, 'Llegan los primeros colonos y montan sus tiendas');
+  const big = (e: Event) => Number(e.text.startsWith('Gran incendio')); events.sort((a, b) => a.year - b.year || big(a) - big(b)); // si coinciden, el incendio es la noticia que queda
   const stats = (year: number): Stats => { let houses = 0, beds = 0, works = 0, tents = 0; for (const l of life.values()) { const p = phaseAt(l.phases, year); if (!p) continue; if (p.kind === 'tent') tents++; else if (p.kind === 'site') works++; else if (p.kind !== 'ruin') { houses++; const open = new Set(l.order.slice(0, p.rooms)); beds += doc.props.filter(q => q.building === l.b.id && /bed$/.test(q.kind) && open.has(q.room!)).length + (open.size < l.order.length ? 1 : 0); } } return { houses, people: tents * 4 + beds * 3, works }; };
 
   const at = (year: number): Draft => {
