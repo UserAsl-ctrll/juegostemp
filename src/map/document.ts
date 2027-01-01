@@ -26,7 +26,7 @@ export function fromPlan(M: Plan, meta: Omit<Meta, 'schema' | 'name' | 'width' |
   for (const [kind, x, y, r] of X.trastos) add({ type: propType(kind), kind, pos: [x, y], rot: deg(r), options: { clutter: true } });
   buildings.forEach((b, i) => { for (const [kind, x, y, r, o, room] of X.muebles[i]) add({ type: propType(kind), kind, pos: toWorld(b, x, y).map(v => Math.round(v * 100) / 100) as Point, rot: deg(r + b.rot), building: b.id, room, ...(o ? { options: o } : {}) }); });
   for (const [x, y, w, h, color, style, r = 0, i = 0] of M.awnings) add({ type: 'awning', kind: 'awning', pos: [x + w / 2, y + h / 2], rot: deg(r), size: [w, h], color, style, options: { cloth: i } });
-  for (const [x, y, radius] of M.trees) add({ type: 'tree', kind: 'tree', pos: [x, y], rot: 0, radius });
+  for (const [x, y, radius] of M.trees) if (!M.falls || Math.abs(x - M.falls[0]) > radius + 8 || y < M.falls[1] - radius) add({ type: 'tree', kind: 'tree', pos: [x, y], rot: 0, radius });
   for (const [x, y, radius] of M.bushes) add({ type: 'bush', kind: 'bush', pos: [x, y], rot: 0, radius });
   for (const [a, b] of M.garlands) add({ type: 'decor', kind: 'garland', pos: pt(a), rot: 0, path: [pt(a), pt(b)] });
 

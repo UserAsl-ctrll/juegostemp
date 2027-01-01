@@ -1,58 +1,79 @@
-// AGUA: orillas con profundidad por bandas (clara junto a la orilla, oscura en el centro) y cascada con volumen. Solo dibuja.
+// AGUA Y ROCA SUELTA: cascada translúcida y lajas facetadas. Solo dibuja.
 import * as D from './draw.js';
-const { rr, rnd, tone, line, smooth } = D, { PI, cos, sin, hypot, floor, max, min, round } = Math;
+const { rr, rnd, tone, line } = D, { PI, cos, sin, hypot, floor, max, min, round } = Math;
 const uno = l => l[floor(rnd() * l.length)];
 
 // Piedra facetada: cara de arriba clara, costados en sombra rayados a lápiz
 export function laja(c, x, y, r, col = '#8b8488') {
-  const n = 6 + floor(rnd() * 3), a0 = rr(0, 6.28), P = Array.from({ length: n }, (_, i) => { const a = a0 + (i + rr(-.25, .25)) / n * 2 * PI, k = r * rr(.82, 1.16); return [x + cos(a) * k, y + sin(a) * k * .84]; }), k = rr(.5, .68), T = P.map(([X, Y]) => [x + (X - x) * k * rr(.9, 1.1) - r * .17, y + (Y - y) * k * rr(.9, 1.1) - r * .2]);
+  const n = 6 + floor(rnd() * 3), a0 = rr(0, 6.28), P = Array.from({ length: n }, (_, i) => { const a = a0 + (i + rr(-.25, .25)) / n * 2 * PI, k = r * rr(.82, 1.16); return [x + cos(a) * k, y + sin(a) * k * .84]; }), k = rr(.74, .84), T = P.map(([X, Y]) => [x + (X - x) * k * rr(.95, 1.05) - r * .08, y + (Y - y) * k * rr(.95, 1.05) - r * .1]);
   D.poly(c, P); D.shade(c, min(2.4, r * .5)); c.fillStyle = tone(col, .6); c.fill(); D.noShade(c);
-  P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], m = [(p[0] + q[0]) / 2 - x, (p[1] + q[1]) / 2 - y], luz = -(m[0] * .66 + m[1] * .75) / hypot(...m); D.poly(c, [p, q, T[j], T[i]]); c.fillStyle = tone(col, .7 + .34 * luz); c.fill(); D.ink(c, .1, 'rgba(26,18,30,.55)');
+  P.forEach((p, i) => { const j = (i + 1) % n, q = P[j], m = [(p[0] + q[0]) / 2 - x, (p[1] + q[1]) / 2 - y], luz = -(m[0] * .66 + m[1] * .75) / hypot(...m); D.poly(c, [p, q, T[j], T[i]]); c.fillStyle = tone(col, .74 + .22 * luz); c.fill(); D.ink(c, .1, 'rgba(26,18,30,.55)');
     if (luz < .1) for (let t = .08; t < 1; t += .55 / max(1, hypot(q[0] - p[0], q[1] - p[1]))) { const e = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], g = [T[i][0] + (T[j][0] - T[i][0]) * t, T[i][1] + (T[j][1] - T[i][1]) * t], f = rr(.45, .95); line(c, ...e, e[0] + (g[0] - e[0]) * f, e[1] + (g[1] - e[1]) * f, .1, 'rgba(26,18,34,.55)'); } });
-  D.poly(c, T); c.fillStyle = tone(col, 1.14); c.fill(); D.ink(c, .12, 'rgba(26,18,30,.6)'); for (let i = 0; i < r * .9; i++) { const X = x - r * .17 + rr(-.4, .4) * r, Y = y - r * .2 + rr(-.3, .3) * r; line(c, X, Y, X + rr(.1, .4) * r, Y + rr(-.1, .22) * r, .09, 'rgba(36,26,40,.45)'); }
+  D.poly(c, T); c.fillStyle = tone(col, 1.06); c.fill(); D.ink(c, .12, 'rgba(26,18,30,.6)'); for (let i = 0; i < r * .9; i++) { const X = x - r * .17 + rr(-.4, .4) * r, Y = y - r * .2 + rr(-.3, .3) * r; line(c, X, Y, X + rr(.1, .4) * r, Y + rr(-.1, .22) * r, .09, 'rgba(36,26,40,.45)'); }
   D.poly(c, P); D.ink(c, min(.36, .14 + r * .05));
 }
 
-/** Lámina de agua dentro de la orilla `p` (polígono que se suaviza). */
-export function lamina(c, p) {
-  const forma = (d = 0, j = 0) => smooth(c, j ? p.map(([x, y]) => [x + d + rr(-j, j), y + d + rr(-j, j)]) : p.map(([x, y]) => [x + d, y + d]), true);
-  forma(); D.ink(c, 3.4, 'rgba(38,28,40,.55)'); forma(); D.ink(c, 1.7, '#3a3038'); forma(); c.fillStyle = '#24576a'; c.fill(); c.save(); forma(); c.clip();
-  for (const [k, col, j] of [[9, '#2f6d7f', 1.2], [6, '#43899a', .9], [3.7, '#63a9b2', .7], [1.9, '#92cbca', .45]]) { forma(0, j); D.ink(c, k * 2, col); }
-  forma(1.5); c.save(); c.beginPath(); c.rect(-50, -50, 2000, 2000); const q = p.map(([x, y]) => [x + 1.9, y + 2.3]), m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.moveTo(...m(q.at(-1), q[0])); q.forEach((a, i) => c.quadraticCurveTo(...a, ...m(a, q[(i + 1) % q.length]))); c.closePath(); c.fillStyle = 'rgba(18,26,58,.42)'; c.fill('evenodd'); c.restore(); // la orilla alta da sombra al agua
-  forma(0, .15); D.ink(c, .85, 'rgba(238,249,248,.9)'); // filo de espuma
-  c.restore(); forma(); D.ink(c, .42);
-  p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / L, ny = -(b[0] - a[0]) / L; for (let d = 0; d < L; d += rr(1.6, 4)) for (const s of [1, -1]) { const x = a[0] + (b[0] - a[0]) * d / L + nx * s * 2.3, y = a[1] + (b[1] - a[1]) * d / L + ny * s * 2.3; if (!dentro(p, x, y)) continue; const l = rr(.8, 2.2); line(c, x, y, x + (b[0] - a[0]) / L * l, y + (b[1] - a[1]) / L * l, .16, rnd() < .5 ? 'rgba(18,50,66,.6)' : 'rgba(240,250,250,.7)'); } }); // rayitas de corriente paralelas a la orilla
-}
-const dentro = (p, x, y) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
+const ruido = (x, y, k) => { const h = (a, b) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) + k * 974634777 | 0; n = Math.imul(n ^ n >>> 13, 1274126177); return ((n ^ n >>> 16) >>> 0) / 4294967296; }, X = floor(x), Y = floor(y); let u = x - X, v = y - Y; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = h(X, Y), b = h(X + 1, Y), c = h(X, Y + 1), d = h(X + 1, Y + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+const mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * max(0, min(1, t))), rgb = (v, a = 1) => `rgba(${v.map(round).join()},${a})`;
 
-// Un salto: cuerpo abombado (oscuro en los lados, claro hacia la luz) hecho de cordones de agua que se ensanchan al caer
-function salto(c, [x0, y0, w0], [x1, y1, w1]) {
-  const H = y1 - y0, eje = (u, t) => [x0 + (x1 - x0) * t + u * (w0 + (w1 - w0) * t ** .7) + sin(t * 5 + u * 3) * .35, y0 + H * t - (1 - u * u) * 1.1 * (1 - t)], lado = u => Array.from({ length: 9 }, (_, i) => { const [x, y] = eje(u, i / 8); return [x + rr(-.35, .35), y]; }), cuerpo = [...lado(-1), ...lado(1).reverse()];
-  c.save(); c.globalAlpha = .55; c.filter = `blur(${.9 * D.S}px)`; D.poly(c, cuerpo.map(([x, y]) => [x + 3.4, y + 2.6])); c.fillStyle = '#140d22'; c.fill(); c.restore(); // sombra sobre el risco
-  D.poly(c, cuerpo); c.fillStyle = '#2b6175'; c.fill(); D.ink(c, .5); c.save(); D.poly(c, cuerpo); c.clip();
-  const g = c.createLinearGradient(x0 - w1, 0, x0 + w1, 0); for (const [t, a] of [[0, 'rgba(20,48,68,.7)'], [.3, 'rgba(150,208,214,.55)'], [.45, 'rgba(214,240,240,.6)'], [.7, 'rgba(70,138,156,.35)'], [1, 'rgba(14,34,58,.8)']]) g.addColorStop(t, a); c.fillStyle = g; c.fillRect(x0 - w1 * 2, y0 - 3, w1 * 4, H + 6);
-  const cord = []; for (let i = 0; i < w1 * 9; i++) { const u = rr(-1, 1), luz = max(0, cos((u + .22) * 1.5)); cord.push([u, luz * rr(.45, 1.15)]); } cord.sort((a, b) => a[1] - b[1]);
-  for (const [u, l] of cord) { const t0 = rr(-.1, .7), t1 = min(1.02, t0 + rr(.2, .8)), g = rr(.16, .5) * (.7 + w1 * .05), A = [], B = [], dv = rr(-.05, .05); for (let i = 0; i <= 6; i++) { const t = t0 + (t1 - t0) * i / 6, [x, y] = eje(u + dv * i / 6, max(0, t)), k = g * sin(PI * (i + .6) / 7.2) ** .6; A.push([x - k, y]); B.unshift([x + k, y]); } D.poly(c, [...A, ...B]); c.fillStyle = l > .86 ? 'rgba(248,253,252,.9)' : l > .62 ? 'rgba(198,230,232,.8)' : l > .38 ? 'rgba(118,182,194,.75)' : 'rgba(34,82,104,.75)'; c.fill(); if (rnd() < .22) { smooth(c, A); D.ink(c, .1, 'rgba(18,40,60,.6)'); } }
-  c.restore(); for (const u of [-1, 1]) { smooth(c, lado(u)); D.ink(c, .3); }
+/** Pared del risco alrededor de la cascada: piedras encajadas (celdas de Voronoi achatadas), grandes y oscuras
+ *  arriba, menudas y más claras hacia abajo. `esRoca(x, y)` dice dónde se puede pintar. */
+export function pared(c, x, y, H, esRoca) {
+  D.reseed(919); const cy = y + 42, RX = 132, RY = 88, ACH = 1.45, borde = (X, Y) => hypot((X - x) / RX, (Y - cy) / RY) + (ruido(X * .07, Y * .07, 3) - .5) * .4;
+  const libre = (X, Y) => esRoca(X, max(0, min(H - 1, Y))), talla = (X, Y) => { const g = ruido(X * .028, Y * .05, 7); return max(.95, (Y < y + 10 ? 4.2 : 3) * (.2 + g * 1.35) * (rnd() < .3 ? .62 : 1)); };
+  const celdas = new Map(), G = 6, vecinas = (X, V, n) => { const r = []; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) r.push(...celdas.get(`${floor(X / G) + i},${floor(V / G) + j}`) || []); return r; }, puntos = [];
+  for (let k = 0; k < 15000; k++) { const X = x + rr(-RX, RX) * 1.1, V = rr(cy - RY * 1.1, min(H + 6, cy + RY * 1.1)) * ACH, r = talla(X, V / ACH); if (vecinas(X, V, 1).some(q => hypot(q[0] - X, q[1] - V) < (q[2] + r) * .86)) continue; const q = [X, V, r], id = `${floor(X / G)},${floor(V / G)}`; celdas.set(id, [...celdas.get(id) || [], q]); puntos.push(q); }
+  puntos.sort((a, b) => a[1] - b[1]);
+  for (const [X, V, r] of puntos) {
+    const Y = V / ACH; if (borde(X, Y) > 1 || ![[0, 0], [r, 0], [-r, 0], [0, -r], [0, r]].every(([a, b]) => libre(X + a, Y + b))) continue;
+    let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [X + a * r * 2, V + b * r * 2]); // recorta la celda con la mediatriz de cada vecina
+    for (const [a, b, s] of vecinas(X, V, 2)) { const dx = a - X, dy = b - V, l = hypot(dx, dy); if (!l || l > r * 2 + s * 2 + 2) continue; const lado = p => ((p[0] - X) * dx + (p[1] - V) * dy) / l - l * r / (r + s), Q = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], u = lado(p), w = lado(q); if (u <= 0) Q.push(p); if (u * w < 0) { const t = u / (u - w); Q.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); P = Q; if (P.length < 3) break; }
+    if (P.length < 3) continue; P = P.map(([a, b]) => [a, b / ACH]); piedra(c, P, X, Y, r);
+  }
+  for (let Y0 = y - 16, n = 0; Y0 < H + 10; Y0 += rr(13, 21), n++) for (let X0 = x - RX + rr(0, 40); X0 < x + RX - 20;) { // cornisas: cada escalón del risco sombrea lo que tiene debajo
+    const largo = rr(34, 90), h = rr(3.5, 7), C = []; for (let d = 0; d <= largo; d += 2.5) { const X = X0 + d, Y = Y0 + 20 * (ruido(X * .022, n * 3.1, 13) - .5) + 3.4 * (ruido(X * .16, n * 5.3, 14) - .5); if (borde(X, Y) < .97 && libre(X, Y - 2) && libre(X, Y + h)) C.push([X, Y, sin(PI * d / largo) ** .6]); else if (C.length < 5) C.length = 0; else break; } X0 += largo + rr(4, 34); if (C.length < 5) continue;
+    c.save(); c.beginPath(); C.forEach(([a, b]) => c.lineTo(a, b)); for (let i = C.length - 1; i >= 0; i--) c.lineTo(C[i][0] + 2, C[i][1] + h * 2.2); c.closePath(); c.clip(); c.filter = `blur(${h * .42 * D.S}px)`; c.beginPath(); C.forEach(([a, b]) => c.lineTo(a, b - h * .5)); for (let i = C.length - 1; i >= 0; i--) c.lineTo(C[i][0] + 1, C[i][1] + h * C[i][2]); c.closePath(); c.fillStyle = 'rgba(15,10,26,.62)'; c.fill(); c.restore();
+    for (let i = 1; i < C.length; i++) { const [a, b, q] = C[i - 1], [d, e] = C[i]; line(c, a, b, d, e, .15 + .4 * q, 'rgba(14,10,22,.75)'); if (rnd() < .45) line(c, a, b - .7, d, e - .7, .1 + .2 * q, 'rgba(178,164,166,.2)'); if (rnd() < .6) line(c, a, b + .6, a + rr(.3, 1.1), b + rr(1.5, h), rr(.1, .24), 'rgba(14,10,22,.5)'); }
+  }
+  for (let k = 0; k < 1100; k++) { const X = x + rr(-RX, RX), Y = y + rr(-34, H - y); if (ruido(X * .03, Y * .07, 11) < .56 || borde(X, Y) > .95 || !libre(X, Y)) continue; const l = rr(2, 8); c.beginPath(); c.moveTo(X, Y); c.quadraticCurveTo(X + l / 2, Y + rr(-.6, .6), X + l, Y + rr(-.5, .5)); c.lineCap = 'round'; D.ink(c, rr(.1, .3), 'rgba(18,13,24,.5)'); } // estratos a lápiz
+  for (let k = 0; k < 26; k++) { const X = x + rr(-110, 110), Y = y + rr(6, H - y), R = rr(2, 6); if (Math.abs(X - x) < 11 || borde(X, Y) > .9 || !libre(X, Y)) continue; for (let i = 0; i < R * 11; i++) { const a = rr(0, 6.28), d = Math.sqrt(rnd()) * R, A = X + cos(a) * d * 1.5, B = Y + sin(a) * d * .7; line(c, A, B, A + rr(-.5, .5), B - rr(.3, 1), rr(.14, .3), uno(['rgba(88,108,56,.5)', 'rgba(62,86,46,.55)', 'rgba(116,128,72,.4)'])); } } // musgo
 }
-// Espuma: nubes redondeadas con contorno a lápiz, sombra azul abajo
-function espuma(c, x, y, w, h, n) { for (let i = 0; i < n; i++) { const a = rr(0, 2 * PI), d = Math.sqrt(rnd()), X = x + cos(a) * d * w, Y = y + sin(a) * d * h, r = rr(.5, 1.7) * (1.15 - d * .5); D.blob(c, X + .18, Y + .32, r, 9, .16); c.fillStyle = 'rgba(64,118,140,.6)'; c.fill(); D.blob(c, X, Y, r, 9, .16); c.fillStyle = `rgba(${uno(['250,254,253', '232,245,246', '214,236,240'])},.94)`; c.fill(); c.beginPath(); c.arc(X, Y, r * .92, .2, 1.9); D.ink(c, .12, 'rgba(34,70,92,.6)'); } for (let i = 0; i < n * 1.5; i++) { const a = rr(0, 2 * PI), d = rr(1, 1.7); c.beginPath(); c.arc(x + cos(a) * w * d, y + sin(a) * h * d, rr(.12, .42), 0, 7); c.fillStyle = `rgba(245,252,252,${rr(.4, .9)})`; c.fill(); } }
+function piedra(c, P, X, Y, r) {
+  const esc = (k, dx = 0, dy = 0) => P.map(([a, b]) => [X + (a - X) * k + dx, Y + (b - Y) * k + dy]), romo = Q => { c.beginPath(); Q.forEach((a, i) => { const b = Q[(i + 1) % Q.length], z = Q[(i + Q.length - 1) % Q.length], m = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; c[i ? 'lineTo' : 'moveTo'](...m(a, z, .24)); c.quadraticCurveTo(...a, ...m(a, b, .24)); }); c.closePath(); }; // esquinas apenas romas
+  const t = ruido(X * .02, Y * .035, 5) * 1.3 - .25 + (r < 2 ? .2 : 0), g = rr(-13, 13), k = mezcla([54, 49, 61], [116, 104, 106], t).map((v, i) => v + g + (i ? 0 : 3));
+  c.beginPath(); P.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fillStyle = '#1e1826'; c.fill(); c.lineWidth = .4; c.strokeStyle = '#1e1826'; c.stroke(); // junta
+  romo(esc(.95)); c.fillStyle = rgb(mezcla(k, [26, 20, 36], .34)); c.fill(); c.save(); c.clip(); romo(esc(.88, -r * .1, -r * .1)); c.fillStyle = rgb(k); c.fill(); romo(esc(.5, -r * .2, -r * .18)); c.fillStyle = rgb(mezcla(k, [190, 178, 178], .1), .8); c.fill();
+  const luz = c.createLinearGradient(X - r, Y - r * .8, X + r, Y + r * .8); luz.addColorStop(0, 'rgba(206,194,194,.24)'); luz.addColorStop(.45, 'rgba(206,194,194,0)'); luz.addColorStop(.6, 'rgba(14,10,24,0)'); luz.addColorStop(1, 'rgba(14,10,24,.5)'); c.fillStyle = luz; c.fillRect(X - 2 * r, Y - 2 * r, 4 * r, 4 * r); // luz de arriba a la izquierda
+  for (let i = 0; i < r * 2.4; i++) { const a = X + rr(-1, .6) * r, b = Y + rr(-.6, .7) * r; line(c, a, b, a + rr(.3, 1) * r, b + rr(-.14, .22) * r, rr(.07, .17), rnd() < .75 ? 'rgba(18,13,26,.5)' : 'rgba(204,194,198,.2)'); } c.restore();
+}
 
-/** Cascada de dos saltos con repisa, poza honda y río que sale del mapa. Nace en (x, y); H es el alto del mapa. */
-export function cascada(c, x, y, H, W = 1e4) {
-  D.reseed(61); const y1 = min(H - 46, y + 54), ym = y + (y1 - y) * .46, px = x + 1, py = y1 + 9, roca = (X, Y, r) => laja(c, X, Y, r, uno(['#857d84', '#7a747c', '#948b8c'])), e = x > W - 60 ? -1 : 1;
-  const izq = [], der = []; for (let v = py + 8; v < H + 14; v += 6) { const t = (v - py - 8) / (H - py), X = px + e * (sin(t * 4.4) * 9 + t * 12), w = 8.4 + t * 3.8; izq.push([X - w + rr(-1, 1), v]); der.push([X + w + rr(-1, 1), v]); }
-  const poza = (a, b) => Array.from({ length: 11 }, (_, i) => { const t = a + (b - a) * i / 10; return [px + cos(t) * 23 * rr(.94, 1.07), py + sin(t) * 12.5 * rr(.93, 1.07)]; }), orilla = [...poza(2.05, 2 * PI + 1.08), ...der, ...izq.reverse()];
-  lamina(c, orilla);
-  for (let i = 0; i < 15; i++) { const a = rr(.1, 3.05), d = rr(.42, .9), t = rr(.18, .5); c.beginPath(); c.ellipse(px, py - 2, 19 * d, 10.5 * d, 0, a - t, a + t); D.ink(c, rr(.14, .34), uno(['rgba(232,247,247,.75)', 'rgba(20,58,78,.5)', 'rgba(168,214,218,.7)'])); } // ondas concéntricas
-  for (let i = 0; i < 46; i++) { const k = floor(rr(0, der.length - 1)), u = rr(.2, .8), I = izq[izq.length - 1 - k], J = izq[izq.length - 2 - k] || I, f = (A, B) => A + (B - A) * u, X0 = f(I[0], der[k][0]), X1 = f(J[0], der[k + 1][0]), t = rr(.3, .9); c.beginPath(); c.moveTo(X0, der[k][1]); c.quadraticCurveTo(X0 + rr(-.5, .5), der[k][1] + 3 * t, X0 + (X1 - X0) * t, der[k][1] + 6 * t); D.ink(c, rr(.14, .34), uno(['rgba(226,244,246,.8)', 'rgba(146,202,210,.8)', 'rgba(18,52,72,.5)'])); } // corriente
-  for (let i = 2; i < der.length; i += 4) { const X = (der[i][0] + izq[izq.length - 1 - i][0]) / 2 + rr(-3, 3), Y = der[i][1]; roca(X, Y, rr(1.5, 2.5)); c.beginPath(); c.ellipse(X, Y, 3.1, 2.5, 0, .1, 3); D.ink(c, .5, 'rgba(244,252,252,.85)'); } // piedras en la corriente con su estela
-  // risco a los lados: la cascada cae encajada entre lajas
-  for (let v = y - 4; v < y1 + 3; v += rr(1.1, 2.6)) for (const l of [-1, 1]) { const t = (v - y) / (y1 - y), lejos = rnd() ** 1.6; roca(x + l * (10.2 + 3.6 * t + lejos * 15), v + rr(-2, 2), rnd() < .16 ? rr(4.4, 6.4) : rr(1.1, 3.8)); }
-  c.save(); D.blob(c, x, y - 1, 9, 12, .1, .5); c.fillStyle = '#171020'; c.fill(); c.restore(); for (const [u, v, r] of [[-8, -2.6, 3.4], [7.8, -2.4, 3.6], [-2.6, -4.4, 2.8], [2.5, -4.6, 3]]) roca(x + u, y + v, r);
-  salto(c, [x, y, 6], [x - .6, ym, 7.8]);   salto(c, [x - .6, ym + 1.4, 7.2], [x + .6, y1 + 3, 10.4]); roca(x - 9.2, ym + 1.6, 3.4); roca(x + 9.2, ym + .8, 3.6); espuma(c, x - .6, ym + 1.5, 8, 1.8, 56); roca(x + 2.4, ym + 2.6, 1.8); roca(x - 3.2, ym + 2.2, 1.3); espuma(c, x - .4, ym + .7, 4.4, .6, 9); // repisa que parte el agua
-  roca(x - 11.6, y1 + 2, 3.5); roca(x + 12.2, y1 + 2.6, 3.3);
-  espuma(c, x + .5, y1 + 4.4, 10.6, 2.9, 78); for (const d of [1.45, 1.95]) { c.beginPath(); c.ellipse(x + .5, y1 + 4.6, 9.4 * d, 3.3 * d, 0, .25, 2.9); D.ink(c, .42, 'rgba(240,250,250,.75)'); }
-  orilla.forEach(([X, Y], i) => { if (Y < H && Y > y1 + 5 && rnd() < .8) roca(X + rr(-1, 1), Y + rr(-.6, .6), rr(1.1, 2.9)); });
-  const b = c.createRadialGradient(x, y1 + 2, 2, x, y1 + 2, 24); b.addColorStop(0, 'rgba(232,242,246,.5)'); b.addColorStop(.5, 'rgba(226,238,244,.16)'); b.addColorStop(1, 'rgba(226,236,242,0)'); c.fillStyle = b; c.fillRect(x - 26, y1 - 24, 52, 52); // vapor
+/** Cascada: un hilo translúcido que brota de una grieta, se aclara al caer y se deshace en la niebla; más abajo
+ *  reaparece desviado, roza la ladera en diagonal y vuelve a caer. Sin contorno: la roca se ve a través. */
+export function cascada(c, x, y, H, W, createCanvas) {
+  D.reseed(61); const e = x > W - 60 ? -1 : 1, L = min(62, (H - y) * .58), K = D.S;
+  hilo(c, [[x + .2, y + .4, 4.1], [x + .1, y + 3.4, 3.7], [x, y + 8, 3.05], [x - .5, y + L * .45, 2.7], [x - .9, y + L * .8, 2.9], [x - 1, y + L + 4, 3.5]], [[0, .2], [.03, .95], [.5, .92], [.78, .6], [1, 0]], createCanvas, L);
+  for (let v = y + L - 2, d = e, X = x - .6; v < H; v += 68, d = -d) { const q = X + d * rr(7.5, 9.5); hilo(c, [[q + .4 * d, v, 2.6], [q, v + 9, 2.5], [q - d * 1.4, v + 17, 2.1], [q - d * 6, v + 25, 1.7], [X + d * .6, v + 31, 2.3], [X, v + 37, 2.6], [X - d * .4, v + 60, 2.7], [X - d * .4, v + 74, 3]], [[0, 0], [.1, .6], [.36, .84], [.5, .92], [.8, .8], [1, 0]], createCanvas, L); for (let k = 0; k < 9; k++) canto(c, X + d * rr(0, 8), v + rr(21, 31), rr(.5, 1.3)); }
+  c.save(); c.filter = `blur(${.5 * K}px)`; D.blob(c, x + .5, y - .9, 3.9, 11, .2, .36); c.fillStyle = 'rgba(9,15,24,.95)'; c.fill(); c.restore(); // grieta
+  c.save(); c.filter = `blur(${.2 * K}px)`; for (let i = 0; i < 26; i++) { const u = rr(-1, .8), h = rr(.5, 2.6); c.beginPath(); c.moveTo(x + u * 4.3, y + h + .5 * u * u); c.quadraticCurveTo(x + u * 4 + .8, y + h - .3, x + u * 3.4 + rr(.8, 2), y + h + rr(-.2, .5)); c.lineCap = 'round'; D.ink(c, rr(.2, .55), uno(['rgba(118,152,170,.42)', 'rgba(150,182,194,.36)', 'rgba(78,106,130,.5)'])); } c.restore(); // labio: el agua asoma y se vuelca
+}
+const canto = (c, x, y, r) => D.roca(c, x, y, r, uno(['#5f5762', '#6b626b', '#756b70']), .3);
+
+// Un tramo de agua: nudos [x, y, media anchura] y opacidad a lo largo [posición 0-1, alfa]
+function hilo(c, nudos, alfa, createCanvas, L) {
+  const K = D.S, pts = []; for (let i = 0; i < nudos.length - 1; i++) { const p = nudos[max(0, i - 1)], a = nudos[i], b = nudos[i + 1], q = nudos[min(nudos.length - 1, i + 2)], n = max(2, round((b[1] - a[1]) * 2)); for (let j = 0; j < n; j++) { const t = j / n; pts.push([0, 1, 2].map(k => .5 * (2 * a[k] + (b[k] - p[k]) * t + (2 * p[k] - 5 * a[k] + 4 * b[k] - q[k]) * t * t + (3 * a[k] - p[k] - 3 * b[k] + q[k]) * t ** 3))); } } // Catmull-Rom, un punto cada media unidad
+  const n = pts.length, y0 = pts[0][1], y1 = pts[n - 1][1], izq = min(...pts.map(p => p[0])) - 9, W = max(...pts.map(p => p[0])) + 9 - izq, A = y1 - y0 + 8, capa = createCanvas(Math.ceil(W * K), Math.ceil(A * K)), g = capa.getContext('2d'); g.scale(K, K); g.translate(-izq, -(y0 - 4));
+  const en = (k, u) => { const i = max(0, min(n - 1, k)), p = pts[i], a = pts[max(0, i - 1)], b = pts[min(n - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [p[0] + (b[1] - a[1]) / l * p[2] * u, p[1] - (b[0] - a[0]) / l * p[2] * u]; }, cinta = (k, f, j) => { k.beginPath(); for (let i = 0; i < n; i++) k.lineTo(...en(i, -f * (1 + j * (ruido(i * .16, 1, 21) - .5)))); for (let i = n - 1; i >= 0; i--) k.lineTo(...en(i, f * (1 + j * (ruido(i * .16, 9, 22) - .5)))); k.closePath(); };
+  const ori = (i, k) => .66 + .42 * ruido(i * .14, k, 23) + .14 * ruido(i * .6, k, 24); // orilla irregular
+  const mascara = () => { g.globalCompositeOperation = 'destination-in'; const v = g.createLinearGradient(0, y0, 0, y1); for (const [t, a] of alfa) v.addColorStop(t, `rgba(0,0,0,${a})`); g.fillStyle = v; g.fillRect(izq, y0 - 4, W, A); g.globalCompositeOperation = 'source-over'; };
+  const pon = () => c.drawImage(capa, izq, y0 - 4, capa.width / K, capa.height / K);
+  g.save(); g.filter = `blur(${1.1 * K}px)`; cinta(g, 1.4, .6); g.fillStyle = 'rgba(20,17,34,.55)'; g.fill(); g.restore(); mascara(); pon(); g.clearRect(izq, y0 - 4, W, A); // roca mojada
+  const tono = i => { const t = (pts[max(0, min(n - 1, i))][1] - y0) / L; return t < .5 ? mezcla([66, 88, 112], [122, 158, 174], t * 2) : mezcla([122, 158, 174], [166, 180, 208], t * 2 - 1); };
+  g.save(); g.filter = `blur(${.5 * K}px)`; for (let i = 0; i < n - 1; i++) { const p = en(i, -ori(i, 1)), q = en(i, ori(i, 9)), a = en(i + 2, ori(i + 2, 9)), b = en(i + 2, -ori(i + 2, 1)); D.poly(g, [p, q, a, b]); g.fillStyle = rgb(tono(i), .8); g.fill(); } g.restore();
+  // velos: manchas alargadas y suaves cuya luz viene de un ruido estirado en el sentido de la caída
+  const trazo = (i0, m, u, lw, col) => { const P = [], Q = [], d = rr(-.1, .1); for (let j = 0; j <= 8; j++) { const k = i0 + m * j / 8; if (k > n - 1) break; const [a, b] = en(round(k), u + d * j / 8 + (ruido(k * .11, u * 2, 31) - .5) * .3), h = lw * sin(PI * (j + .35) / 8.7); P.push([a - h, b]); Q.unshift([a + h, b]); } if (P.length < 3) return; D.smooth(g, [...P, ...Q], true); g.fillStyle = col; g.fill(); };
+  const luz = (i, u) => ruido(u * 2.3 + 7, i * .045, 41) * .75 + ruido(u * 5, i * .12, 42) * .4 - u * .16;
+  g.save(); g.filter = `blur(${.2 * K}px)`; for (let k = 0; k < n * 2.4; k++) { const i = floor(rr(-6, n)), u = rr(-.95, .95), l = luz(i, u); trazo(i, rr(9, 30), u, rr(.18, .62), rgb(l > .6 ? mezcla(tono(i), [206, 226, 232], min(1, (l - .5) * 2)) : mezcla(tono(i), [40, 54, 78], (.66 - l) * 1.5), .42)); } g.restore();
+  g.save(); g.filter = `blur(${.07 * K}px)`; for (let k = 0; k < n * .8; k++) { const i = floor(rr(2, n)), u = rr(-.85, .7), l = luz(i, u); if (l > .55) trazo(i, rr(5, 18), u, rr(.07, .2), rgb([228, 240, 244], min(.75, (l - .4) * 1.5))); else if (l < .4) trazo(i, rr(5, 14), u, rr(.06, .14), 'rgba(34,46,70,.45)'); } g.restore(); // brillos y surcos
+  for (let k = 0; k < n / 4; k++) { const [a, b] = en(floor(rr(4, n)), (rnd() < .5 ? -1 : 1) * rr(.9, 1.35)); g.beginPath(); g.ellipse(a, b, rr(.07, .16), rr(.2, .8), 0, 0, 7); g.fillStyle = 'rgba(184,208,218,.42)'; g.fill(); } // gotas
+  mascara(); pon();
 }

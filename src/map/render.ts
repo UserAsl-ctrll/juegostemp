@@ -36,7 +36,7 @@ async function renderPlan(plan: Plan, fogAt: Fog, scale: number, roofs: boolean)
   plan.trees.forEach(([x, y, r]: number[], i: number) => { D.reseed(40 + i); D.at(c, x, y, 0, () => detail.copa(c, r, LEAF[i % 4])); });
   detail.aguila(c, plan.roost);
   develop(cv, scale);
-  const f = fogPixels({ ...fogAt, clear: plan.falls && [plan.falls[0] + 4, plan.falls[1] + 52] }), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);
+  const f = fogPixels({ ...fogAt, falls: plan.falls }), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);
   c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(fog, 0, 0, f.w, f.h); c.restore();
   return cv;
 }

@@ -82,4 +82,4 @@ Otras opciones: `--tiers 3|4|5`, `--aspect 2:3|3:4`, `--scale 2..10`, `--json-on
 Pruebas: `npm run test:map`, `npm run typecheck` y `npm run semillas:map -- 1 50` (validación en masa).
 Un objeto nuevo se dibuja en `P` (`game/gen/draw.js`) y se clasifica en `KINDS` (`src/map/schema.ts`).
 
-El detalle fino de los mapas (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Los animales van en `fauna.js`, la cascada y el río en `agua.js` y los tejados de paja en `tejados.js`. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar, y el juego no lo usa.
+El detalle fino de los mapas (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Los animales van en `fauna.js`, la cascada y la roca que la rodea en `agua.js` y los tejados de paja en `tejados.js`. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar, y el juego no lo usa.

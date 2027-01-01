@@ -2,7 +2,7 @@
 // Solo dibuja: nada de aquí cambia por dónde se puede andar.
 import * as D from './draw.js';
 import { laja } from './agua.js';
-export { cascada } from './agua.js';
+export { cascada, pared } from './agua.js';
 export { FAUNA, aguila } from './fauna.js';
 export { tejado, chimenea } from './tejados.js';
 const { rr, rnd, tone, line, box, disc, at, poly, INK } = D, { PI, cos, sin, hypot, max, min, round, floor } = Math;
