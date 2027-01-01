@@ -49,3 +49,34 @@ El mismo número da siempre la misma aldea, en cualquier móvil y sin conexión:
 - Icono: `npm run icono`. La versión de 512 px para la ficha de Play queda en `android/icono-play-512.png`.
 
 Fuentes Alegreya Sans y Grenze Gotisch: licencia OFL, incluida en `game/fonts/`.
+
+## Generador de mapas tácticos (`gen-map`)
+
+De una semilla salen un `map.json` (la fuente de verdad) y su imagen cenital, con interiores amueblados sin techo.
+
+```
+npm install
+npx gen-map --seed villa-del-cuervo --out salida --grid
+npx gen-map --from salida/map.json --out salida      # repinta un map.json, también si lo has editado a mano
+```
+
+| Archivo | Qué es |
+|---|---|
+| `map.json` | cotas, riscos, murallas, edificios, muebles, suelo transitable y grafo de caminos |
+| `map_base.png` | render limpio, sin texto ni rejilla (2256×3384 con `--scale 4`) |
+| `map_grid.png` | con `--grid`: rejilla, coordenadas y nombres sobre una copia |
+| `map_styled.png` | con `--render-ref` e `IMAGE_API_KEY`: pase de estilo con una API de imagen. Sin clave, `map_ref.json` con el encargo |
+
+Otras opciones: `--tiers 3|4|5`, `--aspect 2:3|3:4`, `--scale 2..10`, `--json-only`. Hace falta Node 22.18 o más.
+
+| Código | Responsabilidad |
+|---|---|
+| `src/map/schema.ts` | el contrato: tipos de `map.json` |
+| `src/map/generate.ts` | semilla → documento; descarta los intentos que no pasan la validación |
+| `src/map/validate.ts`, `graph.ts` | solapes, cotas, conectividad y reparto de barrios |
+| `src/map/document.ts` | traduce entre el motor y `map.json` |
+| `src/map/render.ts`, `fog.ts`, `style.ts` | pintar, rejilla y pase opcional de estilo |
+| `src/map/engine.ts` | único puente con `game/gen`, el motor que comparte con el juego |
+
+Pruebas: `npm run test:map`, `npm run typecheck` y `npm run semillas:map -- 1 50` (validación en masa).
+Un objeto nuevo se dibuja en `P` (`game/gen/draw.js`) y se clasifica en `KINDS` (`src/map/schema.ts`).

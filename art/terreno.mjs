@@ -1,0 +1,3 @@
+import os from 'node:os'; import { Worker } from 'node:worker_threads';
+// el terreno se reparte entre los núcleos
+export const terreno = (c, mk, o) => { const n = os.cpus().length; return Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, no) => { const y0 = Math.floor(o.H * o.S * k / n), y1 = Math.floor(o.H * o.S * (k + 1) / n); new Worker(new URL('./terreno-hilo.mjs', import.meta.url), { workerData: { ...o, W: o.W * o.S, mk, y0, y1 } }).on('error', no).on('message', d => { const I = c.createImageData(1, 1).constructor; c.putImageData(new I(new Uint8ClampedArray(d.buffer), o.W * o.S, y1 - y0), 0, y0); ok(); }); }))); };

@@ -5,7 +5,10 @@ import { furnish, cuerpo, despeja } from './furnish.js';
 const { rr, rnd, tone, line, box, disc, at, poly, INK } = D;
 export async function pintar(MAP, t) {
 const { W, H } = MAP, { S, createCanvas, log } = t; D.setScale(S);
-const cv = createCanvas(W * S, H * S), c = cv.getContext('2d', { willReadFrequently: true });
+const cv = t.medir ? mudo() : createCanvas(W * S, H * S), c = cv.getContext('2d', { willReadFrequently: true });
+
+// t.medir: se recorre todo igual pero el lienzo no pinta; sirve para sacar solo las colisiones, mucho más rápido
+function mudo() { const g = { addColorStop() {} }, k = new Proxy({}, { get: (o, n) => n in o ? o[n] : /Gradient|Pattern/.test(String(n)) ? () => g : () => {}, set: (o, n, v) => (o[n] = v, true) }); return { getContext: () => k }; }
 
 // --- colisiones: se acumulan en 3 fases (pisable, barandillas, aperturas) + sólidos --------
 const MS = 2, mask = createCanvas(W * MS, H * MS), m = mask.getContext('2d'); m.scale(MS, MS); m.fillStyle = '#000'; m.fillRect(0, 0, W, H);
@@ -32,7 +35,7 @@ for (const r of ribbons) { walk.push(r.area); rails.push(r.p, r.inn); }
 for (const t of MAP.towers) walk.push(t.pts = rectPts(t.x, t.y, 27, 27, t.r));
 for (const p of [...MAP.paving, ...MAP.grass, ...MAP.dirt, ...MAP.gatesRoad]) walk.push(p);
 for (const [x, y, w, h] of MAP.decks) walk.push(rectPts(x + w / 2, y + h / 2, w, h));
-const stairPts = MAP.stairs.filter(s => s[2]).map(([a, b, w]) => ({ a, b, w, pts: rectPts((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), w, Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.2958) }));
+const stairPts = MAP.stairs.filter(s => s[2]).map(([a, b, w, k]) => ({ a, b, w, k, pts: rectPts((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), w, Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.2958) }));
 for (const s of stairPts) { walk.push(s.pts); opens.push(s.pts); }
 for (const [a, b, w] of MAP.openings) { const p = rectPts((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.hypot(b[0] - a[0], b[1] - a[1]), w, Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.2958); walk.push(p); opens.push(p); }
 
@@ -56,6 +59,17 @@ for (const [p, col, s, tipo] of MAP.ridges) { const big = s > 3, pd = [];
   else along(p, s * .72, (x, y) => { pd.push([x + rr(-.5, .5) * s, y + rr(-.45, .45) * s, s * rr(.55, 1.45)]); if (rnd() < .8) pd.push([x + rr(-1, 1) * s * 1.2, y + rr(-1, 1) * s, s * rr(.2, .6)]); });
   pd.sort((a, b) => a[1] - b[1]); for (const [x, y, r] of pd) D.roca(c, x, y, r, mez([1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)), [60, 52, 62], rr(.08, .5)), .6); }
 
+// 1c. riscos entre terrazas (solo mapas con cotas): sombra al pie, cara de roca por hileras y canto iluminado arriba
+if (MAP.cliffs) { D.reseed(733); const cinta = (p, a, b) => { const A = desvio(p, a), B = desvio(p, b); return [...A, ...B.reverse()]; }, desvio = (p, d) => { const o = offset(p.q, d); return p.inv ? offset(p.q, -d) : o; };
+  for (const { path, low, kind } of MAP.cliffs) { const suelto = kind === 'outer', amp = (x, y) => suelto ? .55 + 1.5 * ruido(x, y, .06, 2, 7) : .85 + .5 * ruido(x, y, .07, 3, 5); if (path.length < 2) continue; const q = []; along(path, 4, (x, y) => q.push([x, y])); q.push(path.at(-1)); const k = q.length >> 1, n = norm(q[Math.max(0, k - 1)], q[Math.min(q.length - 1, k + 1)]), P = { q, inv: n[0] * low[0] + n[1] * low[1] < 0 }, F = 15;
+    { const z = S / 2, l = createCanvas(W * z, H * z), e = l.getContext('2d'); e.scale(z, z); e.fillStyle = '#120a1c'; poly(e, cinta(P, 4, F + 9)); e.fill(); c.save(); c.globalAlpha = .6; c.filter = `blur(${3 * S}px)`; c.drawImage(l, 0, 0, W, H); c.restore(); } // sombra que cae a la terraza de abajo
+    if (!suelto) { poly(c, cinta(P, -5, F - 6)); c.fillStyle = '#2b2530'; c.fill(); } const R = [];
+    for (let f = 0; f < 5; f++) { const d = F - 7 - f * 3.6, t = f / 4; along(desvio(P, d), 3.4 + t * 1.6, (x, y) => { const k = amp(x, y), e = (suelto ? (k - 1.2) * 7 : 0); if (suelto && k < .78 && rnd() < .6) return; R.push([x + low[0] * e + rr(-1.1, 1.1) * k, y + low[1] * e + rr(-1.1, 1.1) * k, (rr(2.2, 3.4) + t * 1.5) * k, t * (suelto ? .42 : .62) + rr(-.06, .1), f]); }); }
+    R.sort((a, b) => a[4] - b[4] || a[1] - b[1]); for (const [x, y, r, L] of R) D.roca(c, x, y, r, piedra(Math.max(0, L), rr(.8, 1.08)), L);
+    along(desvio(P, -1), 2.1, (x, y) => { const a = rr(-.35, .35), l = rr(3, 9); line(c, x, y, x + low[0] * l + a * 3, y + low[1] * l + a * 3, rr(.18, .42), 'rgba(22,14,28,.6)'); }); // vetas
+    if (!suelto) along(desvio(P, -6.5), 3.1, (x, y) => { D.blob(c, x + rr(-.6, .6), y + rr(-.6, .6), rr(1.1, 2.1), 7, .22, .85); D.shade(c, .8); c.fillStyle = tone('#b3a698', rr(.82, 1.08)); c.fill(); D.noShade(c); D.ink(c, .22); }); } // canto
+  await log('riscos'); }
+
 // --- 2. adoquinado, huerto, vías -------------------------------------------------
 shadowPass(MAP.paving.map(p => [p, 5]), .55);
 for (const p of [...MAP.paving, ...MAP.gatesRoad]) { poly(c, p); D.ink(c, 1.6, '#3f3740'); }
@@ -71,7 +85,8 @@ await log('suelos');
 
 // --- 3. tarimas, escaleras, parapetos ----------------------------------------------
 for (const [x, y, w, h, , dir, dark] of MAP.decks) { c.save(); c.beginPath(); c.rect(x, y, w, h); D.shade(c, 3.5); c.fillStyle = '#8f5f35'; c.fill(); D.noShade(c); c.restore(); (w >= h ? D.boards(c, x, y, w, h, dark ? '#8a6038' : '#a07044') : at(c, x + w / 2, y + h / 2, 90, () => D.boards(c, -h / 2, -w / 2, h, w, dark ? '#8a6038' : '#a07044'))); c.fillStyle = 'rgba(70,40,50,.12)'; c.fillRect(x, y, w, h); D.rrect(c, x, y, w, h, .1); D.ink(c, .42); for (const [px, py] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) disc(c, px, py, 1, '#c99a62', { hgt: 1 }); }
-for (const s of stairPts) { const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]); at(c, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 57.2958, () => { c.beginPath(); c.rect(-l / 2, -s.w / 2, l, s.w); D.shade(c, 2.5); c.fillStyle = '#8f5f35'; c.fill(); D.noShade(c); for (let x = -l / 2, i = 0; x < l / 2; x += 2, i++) box(c, x, -s.w / 2, Math.min(2, l / 2 - x), s.w, i % 2 ? '#946539' : '#a37143', { r: .1, lw: .2, grain: .7 }); for (const y of [-s.w / 2, s.w / 2]) { line(c, -l / 2, y, l / 2, y, 1); line(c, -l / 2, y, l / 2, y, .55, '#c0905a'); for (let x = -l / 2; x <= l / 2 + .1; x += l / Math.max(1, Math.round(l / 7))) disc(c, x, y, .8, '#d3a56c', { hgt: .5, lw: .2 }); } }); }
+for (const s of stairPts) { if (s.k === 'piedra') { escalinata(s); continue; } const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]); at(c, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 57.2958, () => { c.beginPath(); c.rect(-l / 2, -s.w / 2, l, s.w); D.shade(c, 2.5); c.fillStyle = '#8f5f35'; c.fill(); D.noShade(c); for (let x = -l / 2, i = 0; x < l / 2; x += 2, i++) box(c, x, -s.w / 2, Math.min(2, l / 2 - x), s.w, i % 2 ? '#946539' : '#a37143', { r: .1, lw: .2, grain: .7 }); for (const y of [-s.w / 2, s.w / 2]) { line(c, -l / 2, y, l / 2, y, 1); line(c, -l / 2, y, l / 2, y, .55, '#c0905a'); for (let x = -l / 2; x <= l / 2 + .1; x += l / Math.max(1, Math.round(l / 7))) disc(c, x, y, .8, '#d3a56c', { hgt: .5, lw: .2 }); } }); }
+function escalinata(s) { const l = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]), n = Math.max(4, Math.round(l / 2.6)); at(c, (s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]) * 57.2958, () => { c.beginPath(); c.rect(-l / 2, -s.w / 2, l, s.w); D.shade(c, 2.5); c.fillStyle = '#6b6064'; c.fill(); D.noShade(c); for (let i = 0; i < n; i++) box(c, -l / 2 + i * l / n, -s.w / 2, l / n, s.w, mez([140, 128, 120], [192, 178, 162], i / n + rr(-.1, .1)), { r: .15, lw: .24, hgt: .5, grain: .5 }); for (const y of [-s.w / 2 - .9, s.w / 2 - .9]) for (let x = -l / 2; x < l / 2 - .5; x += 3.2) box(c, x, y, Math.min(3, l / 2 - x), 1.9, mez([176, 164, 152], [208, 196, 180], rnd()), { r: .3, lw: .24, hgt: 1 }); }); }
 // máscara fase 1, para saber dónde hay precipicio y poner murete de piedra
 m.fillStyle = '#fff'; for (const p of walk) { poly(m, p); m.fill(); }
 const mdata = m.getImageData(0, 0, W * MS, H * MS).data, isWalk = (x, y) => x > 0 && y > 0 && x < W && y < H && mdata[(Math.floor(y * MS) * W * MS + Math.floor(x * MS)) * 4] > 127;
@@ -153,7 +168,8 @@ const puestos = [...setos];
   const mata = (x, y, r) => { at(c, x, y, 0, () => { const k = pickG(); for (let i = 0; i < 3; i++) at(c, rr(-r, r) * .55, rr(-r, r) * .55, 0, () => { c.beginPath(); c.arc(0, 0, r * .6, 0, 7); D.shade(c, 1.1); c.fillStyle = '#254d24'; c.fill(); D.noShade(c); D.foliage(c, r * rr(.55, .85), k); }); }); n++; }, pickG = () => ['#4a7a34', '#416e33', '#527f36', '#3b6636'][Math.floor(rnd() * 4)];
   for (let i = 0; i < 9000 && n < 120; i++) { const x = rr(40, 556), y = rr(24, 760), r = rr(1.8, 4.6); if (![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([a, b]) => libre(x + a, y + b))) continue; let cerca = false; for (let a = 0; a < 6.28 && !cerca; a += .5) { const X = x + Math.cos(a) * (r + 3.2), Y = y + Math.sin(a) * (r + 3.2); cerca = isWalk(X, Y) || enCasa(X, Y); } if (!cerca && rnd() > .05) continue; if (fbmish(x, y) < .5 || puestos.some(p => Math.hypot(p[0] - x, p[1] - y) < (p[2] + r) * .62)) continue; puestos.push([x, y, r]); mata(x, y, r); }
   // trastos arrimados a las fachadas: cajas, toneles, leña
-  let t = 0; for (let i = 0; i < 2500 && t < 95; i++) { const h = MAP.houses[Math.floor(rnd() * MAP.houses.length)], [x, y, w, hh] = h.rooms[Math.floor(rnd() * h.rooms.length)], s = Math.floor(rnd() * 4), d = 2.9, L = s < 2 ? [rr(x + 2, x + w - 2), s ? y + hh + d : y - d] : [s > 2 ? x + w + d : x - d, rr(y + 2, y + hh - 2)], q = rot(...L, h.r), X = q[0] + h.o[0], Y = q[1] + h.o[1]; if (enCasa(X, Y, 1) || MAP.paso?.(X, Y) || h.doors.some(z => Math.hypot(z[0] - L[0], z[1] - L[1]) < 9) || stairPts.some(z => pin(z.pts, X, Y)) || MAP.decks.some(z => X > z[0] - 2 && X < z[0] + z[2] + 2 && Y > z[1] - 2 && Y < z[1] + z[3] + 2) || ribbons.some(z => pin(z.area, X, Y)) || tracks.some(z => z.some(k => Math.hypot(k[0] - X, k[1] - Y) < 8)) || puestos.some(p => Math.hypot(p[0] - X, p[1] - Y) < p[2] + 1.6)) continue; const n = ['crate', 'barrel', 'sacks', 'flowerpot', 'crate', 'barrel', 'plankstack'][Math.floor(rnd() * 7)]; if (n === 'plankstack' && w + hh < 40) continue; at(c, X, Y, h.r + (s > 1 ? 90 : 0) + rr(-6, 6), () => D.P[n](c, {})); if (isWalk(X, Y) && n !== 'flowerpot') n === 'plankstack' ? solids.push({ p: rectPts(X, Y, 11, 3, h.r + (s > 1 ? 90 : 0)) }) : solidCircle(X, Y, 1.6); puestos.push([X, Y, 2]); t++; }
+  if (MAP.trastos) for (const [n, x, y, g] of MAP.trastos) { at(c, x, y, g, () => D.P[n](c, {})); if (isWalk(x, y) && n !== 'flowerpot') n === 'plankstack' ? solids.push({ p: rectPts(x, y, 11, 3, g) }) : solidCircle(x, y, 1.6); puestos.push([x, y, 2]); }
+  let t = MAP.trastos ? 95 : 0; for (let i = 0; i < 2500 && t < 95; i++) { const h = MAP.houses[Math.floor(rnd() * MAP.houses.length)], [x, y, w, hh] = h.rooms[Math.floor(rnd() * h.rooms.length)], s = Math.floor(rnd() * 4), d = 2.9, L = s < 2 ? [rr(x + 2, x + w - 2), s ? y + hh + d : y - d] : [s > 2 ? x + w + d : x - d, rr(y + 2, y + hh - 2)], q = rot(...L, h.r), X = q[0] + h.o[0], Y = q[1] + h.o[1]; if (enCasa(X, Y, 1) || MAP.paso?.(X, Y) || h.doors.some(z => Math.hypot(z[0] - L[0], z[1] - L[1]) < 9) || stairPts.some(z => pin(z.pts, X, Y)) || MAP.decks.some(z => X > z[0] - 2 && X < z[0] + z[2] + 2 && Y > z[1] - 2 && Y < z[1] + z[3] + 2) || ribbons.some(z => pin(z.area, X, Y)) || tracks.some(z => z.some(k => Math.hypot(k[0] - X, k[1] - Y) < 8)) || puestos.some(p => Math.hypot(p[0] - X, p[1] - Y) < p[2] + 1.6)) continue; const n = ['crate', 'barrel', 'sacks', 'flowerpot', 'crate', 'barrel', 'plankstack'][Math.floor(rnd() * 7)]; if (n === 'plankstack' && w + hh < 40) continue; at(c, X, Y, h.r + (s > 1 ? 90 : 0) + rr(-6, 6), () => D.P[n](c, {})); if (isWalk(X, Y) && n !== 'flowerpot') n === 'plankstack' ? solids.push({ p: rectPts(X, Y, 11, 3, h.r + (s > 1 ? 90 : 0)) }) : solidCircle(X, Y, 1.6); puestos.push([X, Y, 2]); t++; }
   function fbmish(x, y) { return .5 + .5 * Math.sin(x * .061 + Math.sin(y * .043) * 2) * Math.cos(y * .057 + 1.3 * Math.sin(x * .031)) + .12; } }
 // guirnaldas de banderines sobre la plaza y el mercado
 for (const [a, b] of MAP.garlands) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + Math.sin(t * 3.14) * l * .07]; for (let i = 0; i < 24; i++) line(c, ...P(i / 24), ...P((i + 1) / 24), .3); for (let t = .05; t < .98; t += 3 / l) { const q = P(t); at(c, ...q, rr(-15, 15), () => { poly(c, [[-.9, 0], [.9, 0], [0, 2]]); c.fillStyle = ['#a8413a', '#c9a24a', '#4f8288', '#d8ccb0'][Math.floor(rnd() * 4)]; c.fill(); D.ink(c, .14); }); } }
@@ -172,7 +188,7 @@ MAP.awnings.forEach(([x, y, w, h, , , r = 0], i) => { const q = [x + w / 2, y + 
 if (MAP.falls) { const [fx, fy] = MAP.falls; c.save(); c.globalAlpha = .6; for (let i = 0; i < 150; i++) { const y = rr(fy, 842), x = fx + Math.sin(y * .06) * 1.2 + rr(-1.9, 1.9); line(c, x, y, x + rr(-.3, .3), y + rr(3, 9), rr(.25, .7), ['#5f93a8', '#8fbccb', '#cfe6ec', '#47758a'][i % 4]); } c.restore(); }
 // gradación: calor en las luces, violeta en las sombras, grano de papel
 c.save(); c.globalCompositeOperation = 'soft-light'; const gr = c.createLinearGradient(0, 0, W, H); gr.addColorStop(0, 'rgba(255,226,170,.34)'); gr.addColorStop(.5, 'rgba(255,214,170,.14)'); gr.addColorStop(1, 'rgba(80,60,140,.24)'); c.fillStyle = gr; c.fillRect(0, 0, W, H); c.restore();
-c.fillStyle = 'rgba(24,14,34,.17)'; for (let i = 1; i < 140; i++) c.fillRect(i * W / 140 - .09, 0, .18, H); for (let i = 1; i < 210; i++) c.fillRect(0, i * H / 210 - .09, W, .18); // cuadrícula de mapa de batalla
+if (t.cuadricula !== false) { c.fillStyle = 'rgba(24,14,34,.17)'; for (let i = 1; i < 140; i++) c.fillRect(i * W / 140 - .09, 0, .18, H); for (let i = 1; i < 210; i++) c.fillRect(0, i * H / 210 - .09, W, .18); } // cuadrícula de mapa de batalla
 await log('objetos');
 
 // --- 9. máscara final + comprobación de que todo es alcanzable ---------------------------
@@ -190,6 +206,7 @@ const f1 = a => a.map(v => +(+v).toFixed(1));
 const mundo = { W, H, S, tile: 70.5, grid: rle, segs: segs.map(f1), lights: lights.map(f1), overs: overs.map(o => [o[0], ...f1(o.slice(1, 4)), o[4]]), houses, poi: poi.map(p => ({ ...p, x: Math.round(p.x), y: Math.round(p.y) })), tracks: tracks.map(t => t.map(f1)), towers: MAP.towers.map(({ pts, ...t }) => t), gates: MAP.gates, roost: MAP.roost, clouds: MAP.clouds, juego: MAP.juego };
 await log('mundo: luces', lights.length, 'muros', segs.length);
 
+if (t.medir) return { mundo, fallos, seen, grid };
 // vista general a 2 px por unidad (se reduce a mitades para que no pierda trazo)
 const vista = createCanvas(W * 2, H * 2), oc = vista.getContext('2d'); oc.imageSmoothingQuality = 'high'; { let a = cv, w = W * S; while (w > W * 4) { const b = createCanvas(a.width / 2, a.height / 2), k = b.getContext('2d'); k.drawImage(a, 0, 0, b.width, b.height); a = b; w /= 2; } oc.drawImage(a, 0, 0, W * 2, H * 2); }
 return { cv, vista, mundo, fallos, seen, grid };

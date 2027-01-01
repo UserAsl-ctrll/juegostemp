@@ -8,11 +8,23 @@
     "apk": "cd android && ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../risco-del-aguila.apk",
     "dev": "npx http-server game -p 8080 -c-1",
     "test": "node test/play.mjs && node test/touch.mjs && node test/back.mjs && node test/aldeas.mjs",
-    "semillas": "node test/semillas.mjs"
+    "semillas": "node test/semillas.mjs",
+    "gen-map": "node src/map/cli.ts",
+    "test:map": "node --test test/map/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "semillas:map": "node test/map/semillas.ts"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^22.20.8",
     "http-server": "^14.1.1",
-    "pixi.js": "^8.24.0"
+    "pixi.js": "^8.24.0",
+    "typescript": "^5.9.3"
+  },
+  "bin": {
+    "gen-map": "src/map/cli.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

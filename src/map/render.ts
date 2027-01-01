@@ -1,0 +1,43 @@
+// map.json → imágenes. El pase base nunca lleva texto ni rejilla; la rejilla se dibuja encima, en otra copia.
+import type { MapDoc, Point } from './schema.ts';
+import { createCanvas, paint, pincel as D, type Canvas } from './engine.ts';
+import { toPlan } from './document.ts';
+import { fogPixels } from './fog.ts';
+
+const LEAF = ['#567f36', '#618539', '#4e753a', '#6a8a3c'];
+
+/** `scale`: píxeles por unidad (par, 2–10). Con 4 sale 2256×3384. */
+export async function renderBase(doc: MapDoc, scale = 4): Promise<Canvas> {
+  if (!Number.isInteger(scale) || scale < 2 || scale > 10 || scale % 2) throw new Error('La escala debe ser 2, 4, 6, 8 o 10');
+  const { cv } = await paint(toPlan(doc), scale), c = cv.getContext('2d'); // el contexto ya viene escalado a unidades
+  // lo que queda por encima de la gente: toldos, copas y el águila en su nido
+  for (const p of doc.props) if (p.kind === 'awning') { D.reseed(Number(p.options?.cloth ?? 0) + 5); D.at(c, ...p.pos, p.rot, () => D.awning(c, ...p.size!, p.color, p.style)); }
+  doc.props.filter(p => p.kind === 'tree').forEach((p, i) => { D.reseed(40 + i); D.at(c, ...p.pos, (i * 37) % 45 - 22, () => D.foliage(c, p.radius, LEAF[i % 4])); });
+  eagle(c, doc.districts.ceremonial.center);
+  const f = fogPixels(doc), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);
+  c.save(); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(fog, 0, 0, f.w, f.h); c.restore();
+  return cv;
+}
+
+function eagle(c: any, [x, y]: Point) {
+  D.reseed(8); D.at(c, x - 5, y - 7, 200, () => {
+    for (const s of [-1, 1]) D.at(c, 0, s * 2, 0, () => { for (let i = 9; i >= 0; i--) { const a = s * (1.95 - i * .105), l = 15 + i * .75; c.beginPath(); c.ellipse(Math.cos(a) * l * .55, Math.sin(a) * l * .55, l * .56, 1.75, a, 0, 7); c.fillStyle = i % 2 ? '#573520' : '#6b4226'; c.fill(); D.ink(c, .26); } c.beginPath(); c.ellipse(1.5, s * 4.6, 5.4, 2.6, s * .9, 0, 7); c.fillStyle = '#85532f'; c.fill(); D.ink(c, .26); });
+    for (let i = -3; i < 4; i++) D.at(c, -9, 0, i * 8, () => { c.beginPath(); c.ellipse(-4, 0, 5.4, 1.2, 0, 0, 7); c.fillStyle = i % 2 ? '#50301c' : '#643c22'; c.fill(); D.ink(c, .25); });
+    c.beginPath(); c.ellipse(-1, 0, 9.5, 3.9, 0, 0, 7); c.fillStyle = '#7b4a2b'; c.fill(); D.ink(c, .36); D.disc(c, 8.6, 0, 2.9, '#f0e6d2', { lw: .34 }); c.beginPath(); c.moveTo(10.8, -1.1); c.quadraticCurveTo(14.6, -.5, 14.8, .4); c.quadraticCurveTo(13, .9, 10.8, 1.1); c.closePath(); c.fillStyle = '#f0b52f'; c.fill(); D.ink(c, .26);
+  });
+}
+
+const LABEL = { gate: 'PORTÓN', market: 'MERCADO', plaza: 'PLAZA' } as Record<string, string>, letter = (i: number): string => (i >= 26 ? letter(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + i % 26);
+export const GRID = { square: 4, block: 5 }; // una casilla = 4 unidades; trazo fuerte y coordenada cada 5 casillas
+
+/** Copia el pase base y le superpone rejilla vectorial, coordenadas, nombres y cotas. */
+export function renderGrid(base: Canvas, doc: MapDoc): Canvas {
+  const { width: W, height: H } = doc.meta, S = base.width / W, cv = createCanvas(base.width, base.height), c = cv.getContext('2d'); c.drawImage(base, 0, 0); c.scale(S, S);
+  const lines = (step: number, color: string, w: number) => { c.beginPath(); for (let x = step; x < W; x += step) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = step; y < H; y += step) { c.moveTo(0, y); c.lineTo(W, y); } c.strokeStyle = color; c.lineWidth = w; c.stroke(); };
+  const B = GRID.square * GRID.block; lines(GRID.square, 'rgba(14,8,22,.28)', .16); lines(B, 'rgba(14,8,22,.55)', .34);
+  const text = (t: string, x: number, y: number, px: number, color = '#fff6e2') => { c.font = `700 ${px}px "DejaVu Sans", Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = px * .32; c.strokeStyle = 'rgba(20,10,26,.88)'; c.strokeText(t, x, y); c.fillStyle = color; c.fillText(t, x, y); };
+  for (let i = 0; i * B < W; i++) text(letter(i), i * B + B / 2, 4, 4.4); for (let j = 0; j * B < H; j++) text(String(j + 1), 5, j * B + B / 2, 4.4);
+  for (const b of doc.buildings) { const words = b.name.split(' '), half = Math.ceil(words.length / 2), rows = b.name.length > 15 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [b.name]; rows.forEach((t, i) => text(t, b.pos[0], b.pos[1] + (i - (rows.length - 1) / 2) * 5.6, b.large ? 5.4 : 4.4)); text(`cota ${b.tier}`, b.pos[0], b.pos[1] + rows.length * 3.1 + 2.6, 3.2, '#ffd98a'); }
+  const named = new Set<string>(); for (const n of doc.graph.nodes) if (LABEL[n.kind] && !named.has(n.kind)) { named.add(n.kind); text(LABEL[n.kind], n.pos[0], n.pos[1] - 7, 5.4, '#ffe2a8'); }
+  return cv;
+}

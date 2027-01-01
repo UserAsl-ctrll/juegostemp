@@ -1,12 +1,11 @@
 // npm run art                → pinta el plano hecho a mano (art/map.mjs) en game/assets
 // npm run art -- --semilla 7 → pinta en su lugar la aldea de la semilla 7
 import { createCanvas } from '@napi-rs/canvas';
-import fs from 'node:fs'; import os from 'node:os'; import { Worker } from 'node:worker_threads';
+import fs from 'node:fs';
 import { pintar } from '../game/gen/pintar.js';
 import { buildAtlas } from './atlas.mjs';
+import { terreno } from './terreno.mjs';
 const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; }, S = +process.argv[2] || 10, t0 = Date.now(), log = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', ...a);
-// el terreno se reparte entre los núcleos
-export const terreno = (c, mk, o) => { const n = os.cpus().length; return Promise.all(Array.from({ length: n }, (_, k) => new Promise((ok, no) => { const y0 = Math.floor(o.H * o.S * k / n), y1 = Math.floor(o.H * o.S * (k + 1) / n); new Worker(new URL('./terreno-hilo.mjs', import.meta.url), { workerData: { ...o, W: o.W * o.S, mk, y0, y1 } }).on('error', no).on('message', d => { const I = c.createImageData(1, 1).constructor; c.putImageData(new I(new Uint8ClampedArray(d.buffer), o.W * o.S, y1 - y0), 0, y0); ok(); }); }))); };
 const OUT = arg('--salida') || new URL('../game/assets/', import.meta.url).pathname; fs.mkdirSync(OUT, { recursive: true });
 const semilla = arg('--semilla'), MAP = semilla ? (await import('../game/gen/aldea.js')).aldea(+semilla) : await import('./map.mjs');
 const { cv, vista, mundo, fallos, seen, grid } = await pintar(MAP, { S, createCanvas, terreno, log }); for (const f of fallos) console.log('!!', f);

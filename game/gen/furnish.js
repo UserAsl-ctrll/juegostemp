@@ -1,5 +1,5 @@
 // Amuebla una habitación según su tipo: pega muebles a la pared y respeta puertas y paso.
-import { size, flat, rnd, rr } from './draw.js';
+import { size, flat, rnd, rr, reseed } from './draw.js';
 // w = contra la pared, k = en esquina, c = al centro
 const KIT = {
   fogon: ['firepit c', 'bookcase w', 'cabinet w', 'sofa w', 'counter w', 'shelf w', 'barrel k', 'chest w', 'squaretable r', 'plant k', 'sacks k', 'crate k', 'cabinet w', 'night w', 'shelf w', 'rack w', 'barrel w', 'plant w', 'crate w'],
@@ -58,4 +58,11 @@ export function despeja(all, rooms, doors, big, yaRevisada) {
     let peor = null, cerca = 1e9; for (const r of mal) for (const d of doors) if (d[0] > r[0] - 1 && d[0] < r[0] + r[2] + 1 && d[1] > r[1] - 1 && d[1] < r[1] + r[3] + 1) for (const f of all) { const k = Math.hypot(f.x - d[0], f.y - d[1]); if (cuerpo(f, big) && k < cerca) { cerca = k; peor = f; } } if (!peor) break; all = all.filter(f => f !== peor);
   }
   return all;
+}
+
+// Mobiliario completo de una casa como datos: [mueble, x, y, giro, opciones, habitación]. Misma semilla, mismos muebles.
+export function amuebla({ rooms, doors, big }, semilla) {
+  reseed(semilla); const fogon = !big && rnd() < .66 ? rooms.findIndex(r => r[4] === 'living' && r[2] > 26 && r[3] > 24) : -1, d1 = v => Math.round(v * 10) / 10;
+  const all = despeja(rooms.flatMap((r, i) => furnish(i === fogon ? [...r.slice(0, 4), 'fogon'] : r, doors).map(f => ({ ...f, hab: i }))), rooms, doors, big);
+  return all.map(f => [f.n, d1(f.x), d1(f.y), f.r || 0, f.o || null, f.hab]);
 }
