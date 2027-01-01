@@ -1,0 +1,13 @@
+node_modules/
+art/mascara.png
+art/completo.png
+
+# nunca subir: llaves, claves y paquetes compilados
+android/firma/
+*.jks
+*.keystore
+.env*
+local.properties
+*.apk
+*.aab
+*.zip

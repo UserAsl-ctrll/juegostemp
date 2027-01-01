@@ -1,0 +1,83 @@
+/* Fuentes incluidas: el juego no necesita conexión. Licencia OFL en /fonts. */
+@font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(../fonts/alegreya-sans-500.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(../fonts/alegreya-sans-700.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:900;font-display:swap;src:url(../fonts/alegreya-sans-900.woff2) format("woff2")}
+@font-face{font-family:"Grenze Gotisch";font-weight:600 800;font-display:swap;src:url(../fonts/grenze-gotisch.woff2) format("woff2")}
+:root{--ink:#1b1318;--paper:#f0e2c2;--paper2:#dcc699;--wood:#6d4329;--wood2:#8a5832;--red:#b5352f;--gold:#f0c24a;--teal:#3f8f93}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a2433;color:var(--ink);font:500 17px/1.35 "Alegreya Sans",system-ui,sans-serif;color-scheme:light;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#game,#game canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#game canvas{cursor:crosshair;outline:0}
+button{font:700 17px "Alegreya Sans",sans-serif;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:7px;min-height:44px;padding:6px 16px;cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){background:#fff3d6}button:active:not(:disabled){transform:translateY(2px)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+button.main{background:var(--red);color:#fff4de}button.main:hover{background:#cc443c}
+.bar{display:block;height:11px;background:#4a3440;border:2px solid var(--ink);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--teal);transition:width .18s}
+.bar.wood i{background:#c08a4c}.bar.big{height:20px}.bar.big i{background:var(--red)}
+#vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(27,19,40,.5);transition:box-shadow .5s}
+.low #vig{box-shadow:inset 0 0 150px rgba(170,20,30,.75)}
+
+#hud{position:fixed;inset:0;pointer-events:none;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#hud button{pointer-events:auto}
+.tl,.tr,.tc{position:absolute;color:#fff4de;text-shadow:0 0 3px var(--ink),0 2px 0 var(--ink),0 0 8px var(--ink)}
+.tl{top:max(14px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));display:grid;gap:4px}
+.life,.coin,#carry{display:flex;align-items:center;gap:8px}
+.life .bar{width:min(210px,26vw)}.life canvas,.coin canvas,#carry canvas{width:34px;height:34px}
+.life b,.coin b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+#carry{max-width:260px;font-weight:700;line-height:1.15}
+.tc{top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;display:grid}
+.tc b{font:800 34px/1 "Grenze Gotisch",serif}.tc span{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tr{top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:170px;display:grid;gap:5px}
+.tr label{font-size:15px;font-weight:700;line-height:1.1}.tr .bar{margin-top:2px}
+.btns{display:flex;gap:6px;margin-top:4px}.btns button{flex:1;padding:4px 6px;font-size:15px}
+#mapbtn[aria-pressed=true]{background:var(--gold)}
+#boss{position:absolute;top:74px;text-align:center;color:#fff4de;text-shadow:0 0 3px var(--ink),0 2px 0 var(--ink);left:50%;transform:translateX(-50%);width:min(440px,60vw)}
+#tip,#prompt{position:absolute;left:50%;transform:translateX(-50%);margin:0;background:var(--paper);border:3px solid var(--ink);border-radius:7px;padding:7px 14px;font-weight:700;text-align:center;max-width:min(560px,86vw)}
+#tip{top:132px;background:var(--ink);color:#fff0cf}
+#prompt{bottom:118px;display:flex;gap:10px;align-items:center}
+kbd{font:900 14px "Alegreya Sans",sans-serif;background:var(--ink);color:#fff4de;border-radius:4px;padding:2px 8px}
+#toasts{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:20px;display:grid;gap:5px;max-width:300px}
+#toasts p{margin:0;background:rgba(27,19,24,.84);color:#fff0cf;border-radius:6px;padding:7px 12px;font-weight:700;animation:in .25s}
+#toasts .bad{background:#8d2420}#toasts .good{background:#2f6a4a}
+@keyframes in{from{opacity:0;transform:translateX(-14px)}}
+.acts{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;gap:10px}
+.acts button{position:relative;width:70px;height:70px;padding:0;border-radius:10px;background:var(--paper2);overflow:hidden}
+.acts canvas{width:58px;height:58px;display:block;margin:-6px auto 0;pointer-events:none}
+.acts kbd{position:absolute;left:0;right:0;bottom:0;border-radius:0;font-size:13px;padding:0;line-height:17px}
+.acts button::after{content:"";position:absolute;inset:0;background:rgba(27,19,24,.66);transform-origin:top;transform:scaleY(var(--cd,0));pointer-events:none}
+#act-int,#stick{display:none}
+.inmenu .acts,.inmenu #stick,.inmenu .tr{visibility:hidden}
+
+#banner{position:fixed;top:19%;left:50%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;text-align:center;display:grid;width:92vw;color:#fff4de;text-shadow:0 0 4px var(--ink),0 3px 0 var(--ink),0 0 24px var(--ink);transition:opacity .4s,transform .4s}
+#banner.go{opacity:1;transform:translate(-50%,0)}
+#banner b{font:800 clamp(38px,6vw,64px)/1 "Grenze Gotisch",serif}#banner.bad b{color:#ffb19a}#banner span{font-size:21px;font-weight:700}
+
+.panel{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 28px));height:fit-content;max-height:calc(100dvh - 24px);overflow:auto;background:var(--paper);border:4px solid var(--ink);border-radius:12px;box-shadow:0 0 0 5px var(--wood2),0 0 0 9px var(--ink),0 24px 60px rgba(20,10,30,.6);padding:20px;display:grid;gap:12px;touch-action:pan-y}
+.panel h2{margin:0;font:800 36px/1 "Grenze Gotisch",serif}.panel p{margin:0}
+.panel header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#items{display:grid;gap:9px}
+#items button{display:grid;grid-template-columns:1fr auto;text-align:start;gap:0 12px;padding:10px 14px;background:#fbf1d8}
+#items b{font-size:19px;font-weight:900}#items span{font-weight:500;grid-column:1}#items em{font:900 21px "Alegreya Sans",sans-serif;grid-row:1/3;grid-column:2;align-self:center;color:#8a5a10}#items .full{font-size:16px;color:#2f6a4a}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0}dt{font-weight:900}dd{margin:0}
+#ostats dd{text-align:end;font-weight:900;font-variant-numeric:tabular-nums}#ostats dt{font-weight:500}
+.row{display:flex;gap:8px}.row button{flex:1}
+
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:14px;padding:max(24px,5vw);color:#fff4de;background:linear-gradient(90deg,rgba(27,19,40,.9),rgba(27,19,40,.5) 42%,rgba(27,19,40,0) 66%)}
+#title h1{margin:0;font:800 clamp(58px,9.5vw,132px)/.84 "Grenze Gotisch",serif;max-width:5.2em;text-wrap:balance;text-shadow:0 4px 0 var(--ink)}
+#title p{margin:0;font-size:21px;max-width:21em;font-weight:500}
+.wait{width:280px;display:grid;gap:5px;font-weight:700}.go{display:none;flex-wrap:wrap;gap:10px}.ready .wait{display:none}.ready .go{display:flex}.go button{font-size:21px;padding:10px 26px}
+.ald{display:none;gap:6px;max-width:min(430px,100%)}.ready .ald{display:grid}.ald b{font-size:21px}.ald label{font-size:17px}.ald div{display:flex;flex-wrap:wrap;gap:8px}.ald input{font:700 18px "Alegreya Sans",sans-serif;width:118px;min-height:44px;padding:6px 12px;color:var(--ink);background:#fff8e6;border:3px solid var(--ink);border-radius:7px;user-select:text;-webkit-user-select:text;touch-action:manipulation}.ald input::placeholder{color:#6b5a4c}.ald input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.touch #stick{display:block;position:absolute;left:max(22px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:rgba(27,19,24,.34);border:3px solid rgba(240,226,194,.6);pointer-events:auto;touch-action:none}
+#stick i{position:absolute;inset:34px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
+.touch .acts{left:auto;transform:none;right:max(16px,env(safe-area-inset-right));display:grid;grid-template-columns:62px 62px 82px;grid-template-areas:". eagle int" "dodge shoot attack";align-items:end;justify-items:end}
+.touch .acts button{width:60px;height:60px;border-radius:50%;touch-action:none}.touch #c-attack{width:82px;height:82px;grid-area:attack}.touch #c-shoot{grid-area:shoot}.touch #c-dodge{grid-area:dodge}.touch #c-eagle{grid-area:eagle}.touch #act-int{display:block;grid-area:int;background:var(--gold)}
+.touch .acts canvas{width:100%;height:100%;margin:0}.touch .acts kbd,.touch #prompt kbd{display:none}
+.touch #toasts{bottom:172px}.touch #prompt{bottom:196px}
+@media(max-width:640px){.tc b{font-size:28px}.tc{top:max(92px,calc(env(safe-area-inset-top) + 84px));left:16px;transform:none;text-align:start}#carry{max-width:200px;margin-top:62px}#banner{top:28%}#banner span{padding:0 20px}.tr{width:118px}.tr label{font-size:14px}.btns button{font-size:14px;padding:2px}#tip{top:176px}#boss{top:150px;width:80vw}.life .bar{width:96px}#title{justify-content:flex-end;background:linear-gradient(0deg,rgba(27,19,40,.94),rgba(27,19,40,.55) 42%,rgba(27,19,40,0) 70%);padding-bottom:max(36px,env(safe-area-inset-bottom))}}
+@media(max-height:480px){#items{gap:6px}#items button{padding:5px 12px}#banner{top:30%}#boss{top:60px}.tr label:nth-of-type(3){display:none}#tip{top:66px}.touch #prompt{bottom:24px}.touch #toasts{bottom:166px}#title h1{font-size:44px;max-width:none}#title{gap:7px;padding-block:10px}#title p{font-size:17px;max-width:30em}.ald label{font-size:15px}.panel{gap:8px;padding:14px}.panel h2{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.tactil,.touch .teclas{display:none}.touch .tactil{display:grid}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Risco del Águila</title>
+<meta name="claude:search" content="Juego de acción y defensa visto desde arriba en un pueblo minero amurallado de montaña, dibujado a tinta como un mapa de rol. De día se recorren casas, mercado y taberna para reunir oro y mejorar la defensa; de noche se defiende el portón de saqueadores, lobos y un trol. Con un número de semilla se crean aldeas nuevas en el mismo estilo. Top-down action defense game, battlemap style.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="game"></div>
+<div id="vig"></div>
+
+<div id="hud" hidden>
+  <div class="tl">
+    <div class="life" data-ic="heart" data-z=".9"><div class="bar big"><i id="hp"></i></div><b id="hpn">100</b></div>
+    <div class="coin" data-ic="coin" data-z=".95"><b id="gold">0</b></div>
+    <div id="carry" data-ic="pkg" data-z=".9" hidden><span id="carryt"></span></div>
+  </div>
+  <div class="tc"><b id="phase"></b><span id="clock"></span></div>
+  <div class="tr">
+    <label>Casa señorial<span class="bar"><i id="manor"></i></span></label>
+    <label>Portón<span class="bar wood"><i id="g0"></i></span></label>
+    <label>Segunda puerta<span class="bar wood"><i id="g1"></i></span></label>
+    <div class="btns"><button id="mapbtn" type="button" aria-pressed="false">Mapa</button><button id="pausebtn" type="button">Pausa</button></div>
+  </div>
+  <div id="boss" hidden><b id="bossn"></b><span class="bar big"><i id="bosshp"></i></span></div>
+  <p id="tip" hidden></p>
+  <p id="prompt" hidden><kbd>E</kbd><span id="plabel"></span></p>
+  <div id="toasts" aria-live="polite"></div>
+  <div class="acts">
+    <button type="button" id="c-attack" data-act="attack" data-ic="w_sword" data-z="1.35" data-x="20" data-r="-45" aria-label="Espada"><kbd>Clic</kbd></button>
+    <button type="button" id="c-shoot" data-act="shoot" data-ic="xbic" data-z="1.1" data-r="-45" aria-label="Ballesta"><kbd>Clic der.</kbd></button>
+    <button type="button" id="c-dodge" data-act="dodge" data-ic="boot" data-z="1.05" aria-label="Esquivar"><kbd>Espacio</kbd></button>
+    <button type="button" id="c-eagle" data-act="eagle" data-ic="eagle" data-z=".46" data-r="-90" aria-label="Llamar al águila"><kbd>Q</kbd></button>
+    <button type="button" id="act-int" data-act="interact" data-ic="grab" data-z="1" aria-label="Usar" hidden></button>
+  </div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+</div>
+
+<div id="banner" aria-live="polite"><b id="ban1"></b><span id="ban2"></span></div>
+
+<section id="menu" class="panel" role="dialog" aria-labelledby="mtitle" hidden>
+  <header><h2 id="mtitle"></h2><div class="coin" data-ic="coin" data-z=".95"><b id="mgold"></b></div></header>
+  <div id="items"></div>
+  <button id="close" type="button">Cerrar</button>
+</section>
+
+<section id="pause" class="panel" role="dialog" aria-label="Pausa" hidden>
+  <h2>Pausa</h2>
+  <dl class="keys tactil"><dt>Espada</dt><dd>Tres golpes seguidos</dd><dt>Ballesta</dt><dd>Dispara a distancia</dd><dt>Bota</dt><dd>Esquivar sin recibir daño</dd><dt>Águila</dt><dd>Ataca donde haya más enemigos</dd></dl>
+  <dl class="keys teclas"><dt>WASD o flechas</dt><dd>Caminar</dd><dt>Clic izq. o J</dt><dd>Espada, tres golpes seguidos</dd><dt>Clic der. o K</dt><dd>Ballesta</dd><dt>Espacio</dt><dd>Esquivar sin recibir daño</dd><dt>Q</dt><dd>Águila sobre el cursor</dd><dt>E</dt><dd>Usar, hablar, abrir</dd><dt>M y rueda</dt><dd>Mapa completo y zoom</dd></dl>
+  <button id="resume" type="button" class="main">Seguir jugando</button>
+  <div class="row"><button id="mute" type="button">Silenciar</button><button id="quit" type="button">Salir al inicio</button></div>
+</section>
+
+<section id="over" class="panel" role="dialog" aria-labelledby="otitle" hidden>
+  <h2 id="otitle"></h2><p id="otext"></p><dl id="ostats"></dl>
+  <button id="again" type="button" class="main"></button><button id="otit" type="button">Salir al inicio</button>
+</section>
+
+<section id="title">
+  <h1>Risco del Águila</h1>
+  <p>De día, recorre el pueblo y reúne oro. De noche, defiende el portón. Aguanta cinco noches.</p>
+  <div class="wait"><div class="bar"><i id="load"></i></div><span id="loadmsg">Cargando el pueblo</span></div>
+  <div class="go"><button id="cont" type="button" class="main" hidden></button><button id="play" type="button" class="main">Partida nueva</button></div>
+  <form id="aldeas" class="ald"><b id="nombre"></b><label for="semilla">Crea otra aldea. Escribe un número o déjalo vacío para una al azar.</label><div><input id="semilla" type="text" inputmode="numeric" pattern="[0-9]{1,9}" maxlength="9" placeholder="Al azar" autocomplete="off" title="Solo cifras"><button type="submit">Crear aldea</button><button id="original" type="button" hidden>Volver al Risco</button></div></form>
+</section>
+
+<script src="vendor/pixi.min.js"></script>
+<script src="vendor/unsafe-eval.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

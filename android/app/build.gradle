@@ -1,0 +1,37 @@
+plugins { id 'com.android.application' }
+
+// La firma vive en android/firma (fuera de git). Sin ella no se pueden publicar actualizaciones.
+def firma = new Properties()
+def f = rootProject.file('firma/firma.properties')
+if (f.exists()) f.withInputStream { firma.load(it) }
+
+android {
+    namespace 'com.riscodelaguila.juego'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.riscodelaguila.juego'
+        minSdk 26
+        targetSdk 36
+        versionCode 3          // súbelo en 1 con cada actualización
+        versionName '1.2'
+    }
+    signingConfigs {
+        if (f.exists()) release {
+            storeFile rootProject.file('firma/risco.jks')
+            storePassword firma.clave
+            keyAlias 'risco'
+            keyPassword firma.clave
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (f.exists()) signingConfig signingConfigs.release
+        }
+    }
+    // El juego web ES el contenido de la app: no hay copia que mantener.
+    sourceSets.main.assets.srcDirs = ['../../game']
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress 'webp', 'woff2' }
+}

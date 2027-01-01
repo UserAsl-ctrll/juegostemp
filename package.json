@@ -1,0 +1,18 @@
+{
+  "name": "risco-del-aguila",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "art": "node art/paint.mjs 10",
+    "icono": "node art/icon.mjs",
+    "apk": "cd android && ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../risco-del-aguila.apk",
+    "dev": "npx http-server game -p 8080 -c-1",
+    "test": "node test/play.mjs && node test/touch.mjs && node test/back.mjs && node test/aldeas.mjs",
+    "semillas": "node test/semillas.mjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "http-server": "^14.1.1",
+    "pixi.js": "^8.24.0"
+  }
+}

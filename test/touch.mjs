@@ -1,0 +1,5 @@
+// Palanca y botones táctiles en móvil vertical. Uso: node test/touch.mjs [carpeta]
+import { createRequire } from 'node:module'; import { open } from './probe.mjs'; const { devices } = createRequire('/')('playwright'), out = process.argv[2], { p, end } = await open(412, 839, devices['Pixel 7']);
+await p.tap('#play'); await p.waitForTimeout(700); const b = await p.locator('#stick').boundingBox(), c = await p.context().newCDPSession(p), x = b.x + b.width / 2, y = b.y + b.height / 2, a = await p.evaluate(() => __risco.sim.hero.y), T = (t, q) => c.send('Input.dispatchTouchEvent', { type: t, touchPoints: q });
+await T('touchStart', [{ x, y }]); await T('touchMove', [{ x, y: y - 45 }]); await p.waitForTimeout(700); const d = a - await p.evaluate(() => __risco.sim.hero.y); await T('touchEnd', []); console.log(d > 5 ? 'OK   ' : 'FALLO', 'palanca', d.toFixed(1)); await p.tap('#c-attack'); await p.waitForTimeout(60); console.log(await p.evaluate(() => __risco.sim.hero.comboT > 0) ? 'OK    botón de espada' : 'FALLO botón de espada');
+await p.waitForTimeout(3200); if (out) await p.screenshot({ path: out + '/tactil.png' }); await end();
