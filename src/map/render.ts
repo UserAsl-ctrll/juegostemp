@@ -8,7 +8,7 @@ import { inside } from './geometry.ts';
 const LEAF = ['#4b7532', '#577b34', '#426a34', '#618238'];
 
 /** `scale`: píxeles por unidad (par, 2–10). Con 4 sale 2256×3384. */
-export function renderBase(doc: MapDoc, scale = 4, roofs = false): Promise<Canvas> {
+export function renderBase(doc: Omit<MapDoc, 'graph' | 'grid'>, scale = 4, roofs = false): Promise<Canvas> {
   const { fogMask, heightmap: hm } = doc.terrain;
   return renderPlan(toPlan(doc), { w: doc.meta.width, h: doc.meta.height, mask: fogMask, inside: (x, y) => hm.tier[Math.floor(y / hm.cell) * hm.cols + Math.floor(x / hm.cell)] >= 0 }, scale, roofs);
 }
@@ -33,7 +33,7 @@ async function renderPlan(plan: Plan, fogAt: Fog, scale: number, roofs: boolean)
   if (roofs) roof(c, plan);
   // lo que queda por encima de la gente: toldos, copas y el águila en su nido
   for (const [x, y, w, h, color, style, rot = 0, cloth = 0] of plan.awnings) { D.reseed(cloth * 31 + Math.round(x + w / 2)); D.at(c, x + w / 2, y + h / 2, rot, () => detail.toldo(c, w, h, color, style)); }
-  plan.trees.forEach(([x, y, r]: number[], i: number) => { D.reseed(40 + i); D.at(c, x, y, 0, () => detail.copa(c, r, LEAF[i % 4])); });
+  for (const [x, y, r] of plan.trees) { const k = Math.round(x * 131 + y * 7919); D.reseed(k); D.at(c, x, y, 0, () => detail.copa(c, r, LEAF[k % 4])); }
   detail.aguila(c, plan.roost);
   develop(cv, scale);
   const f = fogPixels({ ...fogAt, falls: plan.falls }), fog = createCanvas(f.w, f.h), k = fog.getContext('2d'), img = k.createImageData(f.w, f.h); img.data.set(f.data); k.putImageData(img, 0, 0);

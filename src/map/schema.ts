@@ -18,7 +18,8 @@ export interface Heightmap {
   tier: number[];   // 0 = cota de entrada … elevationTiers-1 = corona; -1 = fuera de la muralla
 }
 export interface Cliff { id: string; kind: 'terrace' | 'outer'; upperTier: number; lowerTier: number; path: Polygon; low: Point }
-export interface Grass { use: 'pasture' | 'garden'; center: Point; polygon: Polygon }
+/** `fallow`: huerto aún sin labrar. */
+export interface Grass { use: 'pasture' | 'garden'; fallow?: true; center: Point; polygon: Polygon }
 export interface Terrain {
   heightmap: Heightmap; cliffs: Cliff[]; grassPatches: Grass[];
   fogMask: { pos: Point; radius: number }[];
@@ -46,6 +47,7 @@ export interface Building {
   id: string; name: string; district: DistrictId; tier: number; pos: Point; rot: number; large: boolean;
   footprint: Polygon; // contorno exterior, en coordenadas del mapa
   rooms: Room[]; doors: Door[]; roofCutaway: true;
+  timber?: true; // muros de troncos: la casa de una época temprana (src/map/evolve.ts)
 }
 
 export type PropType = 'table' | 'bed' | 'crate' | 'awning' | 'cart' | 'cart_rail' | 'seat' | 'storage' | 'fire' | 'rug' | 'light' | 'plant' | 'tree' | 'bush' | 'animal' | 'landmark' | 'decor';
@@ -66,7 +68,7 @@ export interface MapDoc {
 const KINDS: [PropType, string][] = [
   ['table', 'roundtable squaretable longtable bartable desk mesa counter workbench stall'], ['bed', 'bed bigbed'], ['crate', 'crate barrel sacks keg logs hay woodpile plankstack bucket'],
   ['cart', 'cart'], ['seat', 'bench stool sofa armchair gradas'], ['storage', 'chest baul cabinet wardrobe bookcase shelf rack night trough'], ['fire', 'hearth firepit oven forgefire hearthstone cauldron candle'],
-  ['rug', 'rug fur stagerug peldanos tarima'], ['light', 'lamp'], ['plant', 'plant flowerpot seto'], ['animal', 'cow sheep horse goat pig dog hen'], ['landmark', 'fountain well bell digsite statue crane'],
+  ['rug', 'rug fur stagerug peldanos tarima'], ['light', 'lamp'], ['plant', 'plant flowerpot seto'], ['animal', 'cow sheep horse goat pig dog hen'], ['landmark', 'fountain well bell digsite statue crane tent site ruin'], ['plant', 'stump'],
 ];
 const TYPE = new Map(KINDS.flatMap(([t, k]) => k.split(' ').map(n => [n, t] as const)));
 export const propType = (kind: string): PropType => TYPE.get(kind) ?? 'decor';

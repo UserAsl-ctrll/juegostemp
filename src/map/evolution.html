@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>{{TITLE}}, año a año</title>
+<meta name="claude:search" content="Visor interactivo de la historia de un pueblo de fantasía visto desde arriba, con estética de mapa de batalla dibujado a mano. Se arrastra una línea de tiempo de cien años, o se pulsa reproducir, y se ve cómo la ladera pasa de bosque a campamento, aldea y villa amurallada, junto a una crónica de sucesos. Timelapse, evolución de ciudad, mapa de rol.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Grenze;src:url(data:font/woff2;base64,{{GRENZE}}) format("woff2");font-weight:100 900}
+@font-face{font-family:Alegreya;src:url(data:font/woff2;base64,{{ALEGREYA}}) format("woff2")}
+:root{color-scheme:dark;--roca:#2b2733;--losa:#3b3546;--junta:#5a5268;--tronco:#f0dcb4;--texto:#f3eef6;--suave:#c5bbcf;--prado:#7fb845}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--roca)}
+body{color:var(--texto);font:17px/1.5 Alegreya,"Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+#marco{position:relative;overflow:hidden;background:#8d8796;touch-action:pan-y;cursor:grab}
+#marco.cerca{touch-action:none}
+canvas{display:block;width:100%;transform-origin:0 0}
+#lupa{position:absolute;right:12px;top:12px;display:grid;gap:8px}
+button{font:inherit;flex:none;color:var(--roca);background:var(--tronco);border:0;border-radius:8px;min-width:44px;height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,li:focus-visible{outline:3px solid var(--prado);outline-offset:2px}
+#lupa button{font-size:24px;padding:0}
+#mando{position:sticky;bottom:0;background:var(--roca);padding:10px 16px 12px;z-index:2}
+#linea{display:flex;align-items:center;gap:14px}
+#ano{font:600 clamp(38px,9vw,56px)/1 Grenze,Georgia,serif;color:var(--tronco);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;min-width:3.1em;text-align:right}
+#suceso{margin:6px 0 0;min-height:3em}
+input[type=range]{flex:1 1 0;width:0;height:44px;margin:0;accent-color:var(--prado);background:none}
+#ficha{padding:22px 16px 40px}
+h1{font:600 clamp(34px,7vw,50px)/1.05 Grenze,Georgia,serif;color:var(--tronco);margin:0 0 4px;text-wrap:balance}
+#ficha p{margin:0;color:var(--suave)}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+dt{color:var(--suave);font-size:15px}dd{margin:0;font:600 40px/1 Grenze,Georgia,serif;font-variant-numeric:tabular-nums}
+h2{font:600 28px/1.1 Grenze,Georgia,serif;color:var(--tronco);margin:26px 0 8px}
+ol{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:8px 6px;border-radius:6px;cursor:pointer;color:var(--suave)}
+li b{font-variant-numeric:tabular-nums;text-align:right;color:inherit}
+li.ya{color:var(--texto)}li.ahora{background:var(--losa);color:var(--tronco)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 400px;height:100vh}#izq{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100vh}#marco{background:var(--roca)}canvas{position:absolute;inset:0;margin:auto;width:auto;max-width:100%;max-height:100%}#ficha{height:100vh;overflow-y:auto;background:#332e3d}#suceso{min-height:1.5em}}
+</style></head><body>
+<main><div id="izq"><div id="marco"><canvas id="mapa" role="img" aria-label="Mapa del pueblo en el año elegido"></canvas><div id="lupa"><button id="mas" aria-label="Acercar">+</button><button id="menos" aria-label="Alejar">−</button></div></div>
+<div id="mando"><div id="linea"><button id="play">Pausa</button><input id="tiempo" type="range" min="0" max="100" step="0.1" value="0" aria-label="Año"><span id="ano">Año 0</span></div><p id="suceso"></p></div></div>
+<section id="ficha"><h1>{{TITLE}}</h1><p>{{CALLING}}, semilla {{SEED}}</p><dl><div><dt>Casas</dt><dd id="casas"></dd></div><div><dt>Vecinos</dt><dd id="gente"></dd></div><div><dt>En obras</dt><dd id="obras"></dd></div></dl><h2>Crónica</h2><ol id="cronica"></ol></section></main>
+<script>{
+const D = {{DATA}}, $ = id => document.getElementById(id), cv = $('mapa'), c = cv.getContext('2d'), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, E = D.stages;
+const fotos = D.images.map(b => { const i = new Image(); i.src = 'data:image/webp;base64,' + b; return i; }); D.images = null;
+let ano = quieto ? 100 : 0, anda = !quieto, antes = 0, ahora = -1;
+for (const [i, e] of D.events.entries()) { const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span'); li.tabIndex = 0; b.textContent = e.year; t.textContent = e.text; li.append(b, t); li.onclick = () => ir(e.year, true); li.onkeydown = k => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); ir(e.year, true); } }; $('cronica').append(li); }
+const filas = [...$('cronica').children];
+function pinta() {
+  let k = E.findLastIndex(e => e.year <= ano + 1e-6); const a = fotos[k], b = fotos[k + 1]; if (!a.complete || !a.naturalWidth) return;
+  if (cv.width !== a.naturalWidth) { cv.width = a.naturalWidth; cv.height = a.naturalHeight; }
+  const u = b ? (ano - E[k].year) / (E[k + 1].year - E[k].year) : 0, f = Math.max(0, Math.min(1, (u - .35) / .65)); // cada etapa se sostiene un momento y luego se funde con la siguiente
+  c.globalAlpha = 1; c.drawImage(a, 0, 0); if (b && f > 0 && b.complete) { c.globalAlpha = f * f * (3 - 2 * f); c.drawImage(b, 0, 0); }
+  const s = E[f > .5 ? k + 1 : k]; $('ano').textContent = 'Año ' + Math.round(ano); $('tiempo').value = ano; $('casas').textContent = s.houses; $('gente').textContent = s.people; $('obras').textContent = s.works;
+  const n = D.events.findLastIndex(e => e.year <= Math.round(ano)); if (n !== ahora) { ahora = n; filas.forEach((l, i) => { l.className = i === n ? 'ya ahora' : i < n ? 'ya' : ''; }); $('suceso').textContent = D.events[n].text; if (innerWidth >= 900) { const F = $('ficha'); F.scrollTo({ top: filas[n].offsetTop - F.clientHeight / 2, behavior: quieto ? 'auto' : 'smooth' }); } }
+}
+const boton = () => $('play').textContent = anda ? 'Pausa' : ano >= 100 ? 'Repetir' : 'Ver';
+function ir(y, para) { ano = Math.max(0, Math.min(100, y)); if (para) anda = false; boton(); pinta(); }
+$('tiempo').oninput = e => ir(+e.target.value, true); $('play').onclick = () => { if (!anda && ano >= 100) ano = 0; anda = !anda; boton(); };
+function paso(t) { const dt = Math.min(60, t - antes); antes = t; if (anda && fotos[0].complete) { ano += dt * 100 / 26000; if (ano >= 100) { ano = 100; anda = false; } boton(); pinta(); } requestAnimationFrame(paso); } requestAnimationFrame(paso);
+Promise.all(fotos.map(i => i.decode().catch(() => {}))).then(pinta); boton();
+// lupa: botones, rueda con Ctrl, pellizco y arrastre
+let z = 1, x = 0, y = 0; const M = $('marco'), dedos = new Map(), pon = () => { const r = cv.offsetWidth, h = cv.offsetHeight; z = Math.max(1, Math.min(6, z)); x = Math.min(0, Math.max(r - r * z, x)); y = Math.min(0, Math.max(h - h * z, y)); cv.style.transform = `translate(${x}px,${y}px) scale(${z})`; M.classList.toggle('cerca', z > 1); };
+const zoom = (k, px, py) => { const q = Math.max(1, Math.min(6, z * k)); x = px - (px - x) * q / z; y = py - (py - y) * q / z; z = q; pon(); }, medio = k => zoom(k, cv.offsetWidth / 2, cv.offsetHeight / 2); $('mas').onclick = () => medio(1.6); $('menos').onclick = () => medio(1 / 1.6);
+const local = e => { const r = M.getBoundingClientRect(); return [e.clientX - r.left - cv.offsetLeft, e.clientY - r.top - cv.offsetTop]; };
+M.addEventListener('wheel', e => { if (e.ctrlKey || e.metaKey || z > 1) { e.preventDefault(); zoom(Math.exp(-e.deltaY * .003), ...local(e)); } }, { passive: false });
+M.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; dedos.set(e.pointerId, local(e)); if (z > 1) M.setPointerCapture(e.pointerId); });
+M.addEventListener('pointermove', e => { const p = dedos.get(e.pointerId); if (!p) return; const q = local(e); if (dedos.size === 1 && z > 1) { x += q[0] - p[0]; y += q[1] - p[1]; pon(); } else if (dedos.size === 2) { const o = [...dedos].find(([i]) => i !== e.pointerId)[1]; zoom(Math.hypot(q[0] - o[0], q[1] - o[1]) / Math.max(1, Math.hypot(p[0] - o[0], p[1] - o[1])), (q[0] + o[0]) / 2, (q[1] + o[1]) / 2); } dedos.set(e.pointerId, q); });
+for (const n of ['pointerup', 'pointercancel', 'pointerleave']) M.addEventListener(n, e => dedos.delete(e.pointerId)); addEventListener('resize', pon);
+}</script></body></html>

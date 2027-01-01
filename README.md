@@ -59,6 +59,7 @@ npm install
 npx gen-map --seed villa-del-cuervo --out salida --grid
 npx gen-map --handmade --roofs --out salida          # con --roofs, además, la versión con tejados y humo; la lámina: el pueblo hecho a mano (art/map.mjs; sus añadidos, en `lamina` y `relieve`)
 npx gen-map --from salida/map.json --out salida      # repinta un map.json, también si lo has editado a mano
+npx gen-map --seed lobo --scale 2 --evolve --out salida   # la historia del pueblo, del bosque virgen a la villa (unos 3 minutos)
 ```
 
 | Archivo | Qué es |
@@ -68,7 +69,11 @@ npx gen-map --from salida/map.json --out salida      # repinta un map.json, tamb
 | `map_grid.png` | con `--grid`: rejilla, coordenadas y nombres sobre una copia |
 | `map_styled.png` | con `--render-ref` e `IMAGE_API_KEY`: pase de estilo con una API de imagen. Sin clave, `map_ref.json` con el encargo |
 
-Otras opciones: `--tiers 3|4|5`, `--aspect 2:3|3:4`, `--scale 2..10`, `--json-only`. Hace falta Node 22.18 o más.
+| `evolucion.html` | con `--evolve`: visor en un solo archivo, con línea de tiempo, zoom y crónica. Funciona sin conexión |
+| `evolucion.mp4` | con `--evolve` y ffmpeg instalado: la historia en vídeo vertical |
+| `evolucion/` | con `--evolve`: una imagen por etapa y `historia.json` (sucesos, casas y vecinos) |
+
+Otras opciones: `--frames 2..101` (etapas de la historia), `--tiers 3|4|5`, `--aspect 2:3|3:4`, `--scale 2..10`, `--json-only`. Hace falta Node 22.18 o más.
 
 | Código | Responsabilidad |
 |---|---|
@@ -76,6 +81,9 @@ Otras opciones: `--tiers 3|4|5`, `--aspect 2:3|3:4`, `--scale 2..10`, `--json-on
 | `src/map/generate.ts` | semilla → documento; descarta los intentos que no pasan la validación |
 | `src/map/validate.ts`, `graph.ts` | solapes, cotas, conectividad y reparto de barrios |
 | `src/map/document.ts` | traduce entre el motor y `map.json` |
+| `src/map/evolve.ts` | la historia: qué año nace cada pieza del mapa. El ritmo de cada tipo de pueblo está en `PLAN` |
+| `src/map/evolution.ts`, `evolve-worker.ts`, `evolution.html` | pintar las etapas en paralelo y montar visor y vídeo |
+| `game/gen/risco.js`, `obras.js` | la roca del risco; tiendas, solares en obras, ruinas y tocones |
 | `src/map/render.ts`, `fog.ts`, `style.ts` | pintar, rejilla y pase opcional de estilo |
 | `src/map/engine.ts` | único puente con `game/gen`, el motor que comparte con el juego |
 

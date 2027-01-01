@@ -6,6 +6,7 @@ export { cascada } from './agua.js';
 export { risco, cornisa, cornisas } from './risco.js';
 export { FAUNA, aguila } from './fauna.js';
 export { tejado, chimenea } from './tejados.js';
+export { OBRAS } from './obras.js';
 const { rr, rnd, tone, line, box, disc, at, poly, INK } = D, { PI, cos, sin, hypot, max, min, round, floor } = Math;
 const uno = l => l[floor(rnd() * l.length)], FRUTA = ['#b8402c', '#e0a83a', '#6d9a3c', '#8d5a8a', '#d8ccb0', '#c9692f'];
 

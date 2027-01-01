@@ -225,5 +225,7 @@ function contornos(M, tapar) {
   for (const h of hue) { let b = null; for (const e of ext) for (let i = 0; i < e.p.length; i++) for (let j = 0; j < h.p.length; j++) { const d = hypot(e.p[i][0] - h.p[j][0], e.p[i][1] - h.p[j][1]); if ((!b || d < b.d) && (ext.length === 1 || dentroDe(e.p, h.q))) b = { d, e, i, j }; } if (!b) continue; const { e, i, j } = b; e.p = [...e.p.slice(0, i + 1), ...h.p.slice(j), ...h.p.slice(0, j + 1), ...e.p.slice(i)]; }
   return ext.map(e => e.p);
 }
+// Las mismas herramientas de rejilla para otros módulos: rellenar(polígono, celda => …) y contornos(rejilla) → polígonos.
+export const rejilla = (w, h) => { W = w; H = h; N = w * h; return { rellenar, contornos: M => contornos(M, () => false) }; };
 const dentroDe = (p, [x, y]) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) r = !r; return r; };
 function simple(p, e) { const dp = (a, b) => { let m = 0, k = -1; for (let i = a + 1; i < b; i++) { const d = aTramo(p[a], p[b], ...p[i]); if (d > m) { m = d; k = i; } } return m > e ? [...dp(a, k), ...dp(k, b)] : [p[a]]; }; const h = p.length >> 1; return [...dp(0, h), ...dp(h, p.length - 1), p.at(-1)]; }
