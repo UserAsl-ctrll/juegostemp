@@ -94,3 +94,29 @@ Pruebas: `npm run test:map`, `npm run typecheck` y `npm run semillas:map -- 1 50
 Un objeto nuevo se dibuja en `P` (`game/gen/draw.js`) y se clasifica en `KINDS` (`src/map/schema.ts`).
 
 El detalle fino, el mismo en los mapas y en el juego (copas, toldos, tarimas, puentes, roca, calles, agua y fachadas) está en `game/gen/detalle.js`, una función por elemento. Los animales van en `fauna.js`, la cascada y la roca que la rodea en `agua.js` y los tejados de paja en `tejados.js`. Solo dibuja: cambiarlo no altera `map.json` ni por dónde se puede andar. Para difuminar usa siempre `sombra` (`draw.js`): un `filter` a tamaño completo multiplica por tres el tiempo de pintado en el móvil.
+
+## Mapas de batalla en Blender (`blender/`)
+
+Construye el mapa en 3D, lo renderiza desde arriba (cámara ortográfica inclinada 12°) y lo termina como lámina pintada con tinta. Sin SVG ni imágenes de terceros: todo sale del código.
+
+```bash
+python3.13 -m venv .venv && .venv/bin/pip install -r blender/requirements.txt
+PYTHON=$PWD/.venv/bin/python bash blender/hacer.sh /ruta/salida        # 3072 × 3840
+PYTHON=$PWD/.venv/bin/python bash blender/hacer.sh /tmp/prueba 1536 12 # prueba rápida
+```
+
+Salen 8 láminas (PNG y WebP): día/noche × con/sin tejados × con/sin cuadrícula. Son 24 × 30 casillas de 128 px (1 casilla = 1,5 m), listas para Foundry o Roll20.
+
+| Fichero | Qué hace |
+|---|---|
+| `escena.py` | **La composición**: cañón, caminos, río, muralla, casas y dónde va cada objeto. Para otro mapa se cambia esto. |
+| `piezas.py` | Cada objeto (barril, tienda, cabaña, cama, árbol…) dibujado en el origen. |
+| `malla.py` | Tablas, troncos, piezas torneadas y telas: las formas básicas. |
+| `suelo.py` | Relieve, hierba, barro, huellas, orillas y agua. |
+| `materiales.py` | Madera, roca, lona, metal… |
+| `render.py` | Cámara, luces, Freestyle (tinta), niebla y capas. |
+| `acabado.py` | Pincelada, tinta, papel, día/noche y cuadrícula. |
+
+El sol, el cielo y el fuego se guardan en capas separadas: el día y la noche salen del mismo render, y cambiar la luz solo exige repetir `acabado.py` (segundos, no minutos).
+
+Para añadir un objeto: escribe su función en `piezas.py` y ponlo en `escena.py` con `(x, y, giro, p.objeto)`.
