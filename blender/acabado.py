@@ -29,12 +29,12 @@ def manchas(l, n=3.2, duro=.55):
     """Luz continua → escalones suaves de una mano de pintura."""
     x = np.log2(np.maximum(l, 1e-3)) * n / 2; b = np.floor(x); f = x - b; return 2 ** ((b + (1 - duro) * f + duro * paso(.32, .68, f)) * 2 / n)
 
-def lineas(C, e, r):
-    """Tinta que sale de la imagen: siluetas de rocas y hojas, juntas entre tablas y quiebros del relieve."""
+def lineas(C, e, r, alto=1.):
+    """Tinta que sale de la imagen: siluetas de rocas y hojas, juntas entre tablas y quiebros del relieve. `alto`: escala de alturas del mapa."""
     z, p, N = C['Depth.Z'], C['pid.X'], rgb(C, 'Normal', 'XYZ'); H, W = z.shape; d = max(1, round(1.2 * e)); mover = lambda a, x, y: cv2.warpAffine(a, np.float32([[1, 0, x], [0, 1, y]]), (W, H), borderMode=cv2.BORDER_REPLICATE); dz = np.zeros((H, W), 'f4'); dn = dz.copy(); dp = dz.copy()
-    for x, y in ((d, 0), (-d, 0), (0, d), (0, -d)): dz = np.maximum(dz, mover(z, x, y) - 2 * z + mover(z, -x, -y)) if x > 0 or y > 0 else np.maximum(dz, mover(z, x, y) - z - .05); dn = np.maximum(dn, 1 - (mover(N, x, y) * N).sum(-1)); dp = np.maximum(dp, np.abs(mover(p, x, y) - p))
+    for x, y in ((d, 0), (-d, 0), (0, d), (0, -d)): dz = np.maximum(dz, mover(z, x, y) - 2 * z + mover(z, -x, -y)) if x > 0 or y > 0 else np.maximum(dz, mover(z, x, y) - z - .05 * alto); dn = np.maximum(dn, 1 - (mover(N, x, y) * N).sum(-1)); dp = np.maximum(dp, np.abs(mover(p, x, y) - p))
     pieza = p < 1.5; g = gris(r, H, W, 60 * e); k = .55 + .9 * g  # presión de la mano
-    sil = paso(.05, .22, np.abs(dz)) * np.where(pieza, .75, .62) * (p < 3.5); jun = paso(.004, .02, dp) * pieza * .42; ari = paso(.22, .6, dn) * pieza * .42; return np.clip(np.maximum(np.maximum(sil, jun), ari) * k, 0, 1)
+    sil = paso(.05 * alto, .22 * alto, np.abs(dz)) * np.where(pieza, .75, .62) * (p < 3.5); jun = paso(.004, .02, dp) * pieza * .42; ari = paso(.22, .6, dn) * pieza * .42; return np.clip(np.maximum(np.maximum(sil, jun), ari) * k, 0, 1)
 
 def compone(ruta, zona=None, semilla=3):
     """Devuelve día y noche (sRGB 0-1, sin cuadrícula)."""

@@ -23,8 +23,9 @@ class N:
         for e, v in zip(E, (k, a, b)): s.t.links.new(v, e) if isinstance(v, bpy.types.NodeSocket) else setattr(e, 'default_value', v)
         return [o for o in n.outputs if o.enabled][0]
 
-def crea():
-    M = {}
+def crea(marco=(26, 32)):
+    """marco: casillas que cubren las imágenes pintadas del suelo."""
+    M = {}; fx, fy = 1 / marco[0], 1 / marco[1]
     def nuevo(nombre, f, rug=.9, relieve=.0, brillo=.15):
         m = bpy.data.materials.new(nombre); n = N(m); at = lambda a, sal: n('Attribute', attribute_name=a, sal=sal); col, loc, pos = at('col', 0), at('loc', 1), n('NewGeometry'); c, h = f(n, col, loc, pos); b = n.t.nodes.new('ShaderNodeBsdfPrincipled'); n.t.links.new(c, b.inputs['Base Color']); b.inputs['Roughness'].default_value = rug; b.inputs['Specular IOR Level'].default_value = brillo
         if h is not None: q = n.t.nodes.new('ShaderNodeBump'); q.inputs['Strength'].default_value = relieve; q.inputs['Distance'].default_value = .03; n.t.links.new(h, q.inputs['Height']); n.t.links.new(q.outputs[0], b.inputs['Normal'])
@@ -46,17 +47,22 @@ def crea():
     nuevo('roca', roca, .95, .55)
 
     def simple(a, b, fr, det=4, pos_=False): return lambda n, col, loc, pos: (lambda g: (n.por(col, n.rango(g, .3, .7, a, b)), g))(n.ruido(pos if pos_ else loc, fr, det, .3))
-    nuevo('liso', simple(.76, 1.2, 7), .8, .25); nuevo('metal', simple(.6, 1.35, 9), .42, .2, .6)[0].inputs['Metallic'].default_value = .55; nuevo('hoja', simple(.72, 1.3, 2.2, 3, True), .8, 0); nuevo('tejido', simple(.82, 1.14, 16), .95, .3); nuevo('piedra', simple(.66, 1.24, 6, 6), .95, .6)
+    nuevo('liso', simple(.76, 1.2, 7), .8, .25); nuevo('metal', simple(.6, 1.35, 9), .42, .2, .6)[0].inputs['Metallic'].default_value = .55; nuevo('hoja', simple(.72, 1.3, 2.2, 3, True), .8, 0); nuevo('tejido', simple(.82, 1.14, 16), .95, .3); nuevo('hierba', simple(.8, 1.18, 9, 4, True), .95, .2); nuevo('piedra', simple(.66, 1.24, 6, 6), .95, .6)
     nuevo('paja', lambda n, col, loc, pos: (lambda g, h: (n.por(col, n.mul(n.rango(g, .3, .7, .7, 1.25), n.rango(h, .3, .7, .78, 1.18))), g))(n.ruido(n.esc(loc, 1, 20, 20), 2, 3), n.ruido(pos, 1.4, 3)), .9, .5)
     nuevo('espuma', simple(.9, 1.08, 5, 3, True), .6, 0)
     def lona(n, col, loc, pos):
         g = n.ruido(loc, 1.7, 5, .6); t = n.ruido(n.esc(loc, 60, 60, 60), 1, 1); man = n.rango(n.ruido(loc, 2.6, 6, .8), .5, .68, 0, .55); return n.mezcla(man, n.por(col, n.mul(n.rango(g, .3, .7, .82, 1.13), n.rango(t, .3, .7, .95, 1.04))), (*lin('#8d7f66'), 1)), g
     nuevo('lona', lona, .95, .35)
+    def teja(n, col, loc, pos):
+        """Hiladas de teja o pizarra en coordenadas de faldón (x a lo largo del alero, y cuesta abajo), con musgo y hollín."""
+        b = n.t.nodes.new('ShaderNodeTexBrick'); n.t.links.new(loc, b.inputs['Vector']); b.offset = .5; E = b.inputs; E['Color1'].default_value = (.72, .72, .72, 1); E['Color2'].default_value = (1.28, 1.28, 1.28, 1); E['Mortar'].default_value = (.34, .34, .34, 1); E['Scale'].default_value = 1; E['Mortar Size'].default_value = .011; E['Mortar Smooth'].default_value = .4; E['Brick Width'].default_value = .125; E['Row Height'].default_value = .105
+        g = n.ruido(pos, 1.7, 4); return n.por(n('VectorMath', col, b.outputs[0], operation='MULTIPLY'), n.rango(g, .3, .7, .78, 1.2)), b.outputs[1]
+    nuevo('teja', teja, .9, .2)
     for nombre, col, f in (('llama', (1, .36, .07), 16), ('brasa', (1, .18, .03), 7)):
         m = bpy.data.materials.new(nombre); n = N(m); e = n.t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = f; o = n.t.nodes.new('ShaderNodeOutputMaterial'); n.t.links.new(e.outputs[0], o.inputs[0]); v = n.t.nodes.new('ShaderNodeOutputAOV'); v.aov_name = 'pid'; n.t.links.new(n('Attribute', attribute_name='pid', sal=2), v.inputs[1]); M[nombre] = m
     for nombre, rug in (('tierra', .97), ('agua', .22)):  # pintados aparte (suelo.py): imagen de color y de relieve en coordenadas de mapa
         def f(n, col, loc, pos, q=nombre):
-            im = lambda s: n('TexImage', n('VectorMath', n.esc(pos, 1 / 26, 1 / 32, 0), (1 / 26, 1 / 32, 0), operation='ADD'), image=bpy.data.images[f'{q}.{s}'], interpolation='Cubic', extension='EXTEND')
+            im = lambda s: n('TexImage', n('VectorMath', n.esc(pos, fx, fy, 0), (fx, fy, 0), operation='ADD'), image=bpy.data.images[f'{q}.{s}'], interpolation='Cubic', extension='EXTEND')
             return im('color'), im('relieve')
         nuevo(nombre, f, rug, .7 if nombre == 'tierra' else .35, .15 if nombre == 'tierra' else .5)
     return M

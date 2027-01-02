@@ -2,17 +2,19 @@
 
     python render.py --ancho 3072 --muestras 64 --salida DIR [--tejados] [--zona x0 y0 x1 y1] [--tinta]
 """
-import argparse, math, sys, time
+import argparse, importlib, math, sys, time
 import bpy
 sys.path.insert(0, __file__.rsplit('/', 1)[0] if '/' in __file__ else '.')
-import escena
 from malla import SIN_TINTA
 from materiales import N, crea as materiales
 INCLINA = math.radians(12)  # la cámara mira 12° por debajo de la vertical: se ve la cara sur de todo
 
-def prepara(ancho, muestras):
+escena = None  # el módulo del mapa: escena (campamento) o ciudad
+
+def prepara(ancho, muestras, mapa='escena'):
+    global escena; escena = importlib.import_module(mapa)
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; t = time.time()
-    m, suelo = escena.crea(); print(f'piezas {time.time() - t:.0f} s', flush=True); M = materiales(); n = m.vuelca(M); print(f'{n / 1e6:.2f} M caras, {len(m.luces)} luces, {time.time() - t:.0f} s', flush=True)
+    m, suelo = escena.crea(); print(f'piezas {time.time() - t:.0f} s', flush=True); M = materiales((escena.ANCHO + 2, escena.ALTO + 2)); n = m.vuelca(M); print(f'{n / 1e6:.2f} M caras, {len(m.luces)} luces, {time.time() - t:.0f} s', flush=True)
     v = s.view_layers[0]
     for g in ('sol', 'cielo', 'calido'): v.lightgroups.add(name=g)
     w = bpy.data.worlds.new('cielo'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .76, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1; w.lightgroup = 'cielo'
@@ -21,11 +23,13 @@ def prepara(ancho, muestras):
     # cámara ortográfica inclinada; el píxel se ensancha 1/cos para que el suelo siga siendo una cuadrícula exacta
     W, H = escena.ANCHO, escena.ALTO; c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.sensor_fit = 'HORIZONTAL'; c.ortho_scale = W; c.clip_end = 200; o = bpy.data.objects.new('c', c); o.location = (W / 2, H / 2 - 50 * math.sin(INCLINA), 50 * math.cos(INCLINA)); o.rotation_euler = (INCLINA, 0, 0); s.collection.objects.link(o); s.camera = o
     R = s.render; R.engine = 'CYCLES'; R.resolution_x = ancho; R.resolution_y = ancho * H // W; R.pixel_aspect_x = 1 / math.cos(INCLINA); R.use_persistent_data = True; C = s.cycles; C.device = 'CPU'; C.samples = muestras; C.use_adaptive_sampling = True; C.adaptive_threshold = .03; C.use_denoising = False; C.max_bounces = 3; C.diffuse_bounces = 2; C.glossy_bounces = 1; C.transmission_bounces = 0; C.caustics_reflective = C.caustics_refractive = False; C.sample_clamp_indirect = 3; C.use_light_tree = True; s.view_settings.view_transform = 'Raw'
-    v.use_pass_z = v.use_pass_normal = v.use_pass_diffuse_color = v.use_pass_ambient_occlusion = True; w.light_settings.distance = .9; a = v.aovs.add(); a.name = 'pid'; a.type = 'VALUE'
+    v.use_pass_z = v.use_pass_normal = v.use_pass_diffuse_color = v.use_pass_ambient_occlusion = True; w.light_settings.distance = .9; a = v.aovs.add(); a.name = 'pid'; a.type = 'VALUE'; w.light_settings.distance = getattr(escena, 'SOMBRA', .9)
     I = R.image_settings; hasattr(I, 'media_type') and setattr(I, 'media_type', 'MULTI_LAYER_IMAGE'); I.file_format = 'OPEN_EXR_MULTILAYER'; I.color_depth = '16'; I.exr_codec = 'ZIP'
     return s
 
-def tejados(si): bpy.data.collections['tejados'].hide_render = not si
+def tejados(si):
+    c = bpy.data.collections.get('tejados')
+    if c: c.hide_render = not si
 
 def limpia(s, ruta):
     """Quita el ruido de cada luz con OIDN guiado por color y relieve, y guarda un EXR por capa junto al principal."""
@@ -43,7 +47,7 @@ def tinta(s, ruta, zona=None):
         if o.type == 'LIGHT': o.hide_render = True
     R = s.render; R.use_freestyle = True; R.film_transparent = True; s.cycles.samples = 1; s.cycles.max_bounces = 0; v = s.view_layers[0]; f = v.freestyle_settings; f.as_render_pass = True; f.use_culling = True; f.crease_angle = math.radians(118); R.line_thickness_mode = 'ABSOLUTE'; e = R.resolution_x / 3072
     for l in list(f.linesets): f.linesets.remove(l)
-    for nombre, grueso, sil, ari, alfa in (('contorno', 3.3, True, False, .95), ('aristas', 1.5, False, True, .6)):
+    for nombre, grueso, sil, ari, alfa in getattr(escena, 'TRAZOS', (('contorno', 3.3, True, False, .95), ('aristas', 1.5, False, True, .6))):
         l = f.linesets.new(nombre); l.select_silhouette = sil; l.select_border = sil; l.select_crease = ari; l.select_contour = sil; l.linestyle = k = bpy.data.linestyles.new(nombre); k.color = (.035, .018, .012); k.alpha = alfa; k.thickness = grueso * e; k.caps = 'ROUND'
         q = k.geometry_modifiers.new('tiembla', 'PERLIN_NOISE_1D'); q.amplitude = 2.2 * e; q.frequency = 6; q.octaves = 3; q = k.thickness_modifiers.new('presion', 'ALONG_STROKE'); q.value_min, q.value_max = .45, 1.25; q.blend = 'MULTIPLY'; c = q.curve.curves[0]; c.points[0].location = (0, .2); c.points[1].location = (1, .1); c.points.new(.4, 1); q.curve.update()
     saca_ = s.compositing_node_group; s.compositing_node_group = None; W, H = escena.ANCHO, escena.ALTO; x0, y0, x1, y1 = zona or (0, 0, W, H); R.use_border = R.use_crop_to_border = bool(zona); R.border_min_x, R.border_max_x, R.border_min_y, R.border_max_y = x0 / W, x1 / W, y0 / H, y1 / H
@@ -61,4 +65,4 @@ def niebla(s, ruta):
     t = time.time(); R.filepath = ruta + '_niebla.exr'; bpy.ops.render.render(write_still=True); print(f'niebla {time.time() - t:.0f} s', flush=True)
 
 if __name__ == '__main__':
-    A = argparse.ArgumentParser(); A.add_argument('--ancho', type=int, default=3072); A.add_argument('--muestras', type=int, default=64); A.add_argument('--salida', required=True); A.add_argument('--tejados', action='store_true'); A.add_argument('--tinta', action='store_true'); A.add_argument('--niebla', action='store_true'); A.add_argument('--zona', type=float, nargs=4); a = A.parse_args(); s = prepara(a.ancho, a.muestras); tejados(a.tejados); r = a.salida + ('/con' if a.tejados else '/sin'); niebla(s, r) if a.niebla else (tinta if a.tinta else saca)(s, r, a.zona)
+    A = argparse.ArgumentParser(); A.add_argument('--mapa', default='escena'); A.add_argument('--ancho', type=int, default=3072); A.add_argument('--muestras', type=int, default=64); A.add_argument('--salida', required=True); A.add_argument('--tejados', action='store_true'); A.add_argument('--tinta', action='store_true'); A.add_argument('--niebla', action='store_true'); A.add_argument('--zona', type=float, nargs=4); a = A.parse_args(); s = prepara(a.ancho, a.muestras, a.mapa); tejados(a.tejados); r = a.salida + ('/con' if a.tejados else '/sin'); niebla(s, r) if a.niebla else (tinta if a.tinta else saca)(s, r, a.zona)

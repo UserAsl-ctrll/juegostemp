@@ -120,3 +120,18 @@ Salen 8 láminas (PNG y WebP): día/noche × con/sin tejados × con/sin cuadríc
 El sol, el cielo y el fuego se guardan en capas separadas: el día y la noche salen del mismo render, y cambiar la luz solo exige repetir `acabado.py` (segundos, no minutos).
 
 Para añadir un objeto: escribe su función en `piezas.py` y ponlo en `escena.py` con `(x, y, giro, p.objeto)`.
+
+### Mapa de ciudad (`ciudad.py` + `cartografia.py`)
+
+```bash
+cd blender && mkdir -p /tmp/ciudad
+python render.py --mapa ciudad --salida /tmp/ciudad --muestras 24
+python render.py --mapa ciudad --salida /tmp/ciudad --tinta
+python cartografia.py /tmp/ciudad --salida /ruta/salida
+```
+
+Salen `ciudad_dm_es`, `ciudad_dm_en` (barrios, escala y leyenda 1-24) y `ciudad_jugadores` (sin una sola letra). 48 × 60 unidades de 10 m; cada hexágono mide 30 m.
+
+- `ciudad.py`: costa, río, murallas, calles, barrios, campos y **todos los textos** (`ROTULOS`, `LUGARES`, `TITULO`). Las casas se reparten solas a lo largo de las calles según el barrio.
+- `piezas_ciudad.py`: casas, murallas, palacio, catedral, barcos, árboles… a escala de ciudad.
+- `cartografia.py`: acuarela, marco, rosa de los vientos, escala, leyenda y rótulos. Cambiar un texto no exige volver a renderizar.

@@ -158,7 +158,8 @@ def naturaleza(m, S, z):
         for x, y, d, a, e in zip(X, Y, D, A, E):
             if not dmin < d < dmax or a < e * .5 or (x > 21.9 and abs(y - 13.3) < .85 + e * .9) or hypot(x - 3.3, y - 24.2) < 1.3 + e * .3 and e > .3 or any((x - u) ** 2 + (y - v) ** 2 < (sep * (e + w)) ** 2 for u, v, w in puestos): continue
             puestos.append((x, y, e))
-            with m.en(x, y, z(x, y) - e * hunde): p.roca(m, e, aplasta=al * m.a(.8, 1.35), largo=m.a(.7, 1.25))
+            sobra = 6.8 - e * .6 < x < 11.1 + e * .6 and 24 - e * .6 < y < 26.05 + e * .6  # el huerto queda libre de peñascos
+            with m.en(x, y, z(x, y) - e * hunde, e=.001 if sobra else 1): p.roca(m, e, aplasta=al * m.a(.8, 1.35), largo=m.a(.7, 1.25))
     riega(5000, .75, 1.1, .35, 9, .62, .25, .85); riega(9000, .42, .75, .05, 9, .6, .2); riega(16000, .2, .4, -.15, 9, .6, .1); puestos.clear(); riega(5000, .08, .2, -.55, .6, .9, 0)
     # cantos en la orilla, rocas en el agua y piedras sueltas
     X, Y = r.uniform(0, 24, 26000), r.uniform(-.5, 27, 26000); A, D = en_(S.da, X, Y), en_(S.dv, X, Y)
