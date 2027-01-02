@@ -4,8 +4,8 @@ import numpy as np
 from malla import lin
 from piezas import bola_en, hojas, roca
 
-ROJAS = ['#96563f', '#8a4c39', '#a3654a', '#7d4636', '#9c5f48', '#87583f']; PARDAS = ['#85614a', '#765340', '#8f6c50', '#6d4d3d']; GRISES = ['#767a80', '#6a6e75', '#84857f', '#7b7570']; PAJAS = ['#a8935c', '#98844f', '#b5a06a']
-CAL = ['#cbbfa4', '#bdb093', '#d4cab2', '#b3a68c']; SILLAR = ['#a5a49d', '#97978f', '#b0aea5']; COBRE = '#5f9488'; VERDES = ['#66783f', '#5b6e3c', '#738448', '#556639', '#7c8a50']
+ROJAS = ['#96563f', '#8a4c39', '#a3654a', '#77402f', '#a86a45', '#87583f']; PARDAS = ['#94683f', '#765340', '#a07848', '#6d4d3d']; GRISES = ['#767a80', '#6a6e75', '#84857f', '#7b7570']; PAJAS = ['#a8935c', '#98844f', '#b5a06a']
+CAL = ['#cbbfa4', '#bdb093', '#d4cab2', '#b3a68c']; SILLAR = ['#a5a49d', '#97978f', '#b0aea5']; COBRE = '#5f9488'; VERDES = ['#62803a', '#557536', '#719044', '#4c6a33', '#7f994a']
 
 # ------------------------------------------------------------------------------------------ casas
 def faldon(m, p, col):

@@ -36,21 +36,33 @@ def lineas(C, e, r, alto=1.):
     pieza = p < 1.5; g = gris(r, H, W, 60 * e); k = .55 + .9 * g  # presión de la mano
     sil = paso(.05 * alto, .22 * alto, np.abs(dz)) * np.where(pieza, .75, .62) * (p < 3.5); jun = paso(.004, .02, dp) * pieza * .42; ari = paso(.22, .6, dn) * pieza * .42; return np.clip(np.maximum(np.maximum(sil, jun), ari) * k, 0, 1)
 
+def matas(C, e, r, por_casilla=.9):
+    """Hierba a plumilla: abanicos de trazos cortos donde el suelo es verde y llano."""
+    alb, N = rgb(C, 'Diffuse Color'), C['Normal.Z']; H, W = N.shape; verde = (alb[..., 1] > alb[..., 0] * 1.03) & (alb[..., 1] > alb[..., 2] * 1.2) & (N > .96); verde = cv2.erode(verde.astype('u1'), np.ones((3, 3)), iterations=max(1, round(3 * e))); g = gris(r, H, W, 190 * e, 3); o = np.zeros((H, W), 'u1'); n = int(H * W / (128 * e) ** 2 * por_casilla * 9); q = lambda v: int(v * 16)
+    for x, y, d in zip(r.integers(0, W, n), r.integers(0, H, n), r.random(n)):
+        if not verde[y, x] or d > (g[y, x] - .25) * 1.5: continue
+        for k in np.linspace(-1, 1, int(r.integers(3, 6))): l = r.uniform(7, 15) * e * (1 - .35 * abs(k)); x0 = x + k * 7 * e; cv2.line(o, (q(x0), q(y)), (q(x0 + k * 5 * e), q(y - l)), int(r.integers(120, 230)), max(1, round(1.5 * e)), cv2.LINE_AA, 4)
+    return o.astype('f4') / 255 * verde
+def rayado(C, L, e, r, paso_=9.):
+    """Sombra rayada a plumilla (diagonal, con pulso) y punteado en lo construido: el grano de un mapa dibujado a mano."""
+    luz = cv2.GaussianBlur(lum(np.maximum(rgb(L, 'sol'), 0) / np.clip(rgb(C, 'Diffuse Color'), .004, 1)), (0, 0), 1.5 * e); H, W = luz.shape; y, x = np.mgrid[0:H, 0:W].astype('f4'); f = ((x + y * .8) / (paso_ * e) + gris(r, H, W, 50 * e, 3) * 1.6) % 1; raya = paso(.34, .12, np.abs(f - .5)) * paso(.3, .6, gris(r, H, W, 34 * e, 2)); return raya * paso(.5, .12, luz) * (C['pid.X'] < 3.5), paso(.70, .86, gris(r, H, W, max(2.2, 4.2 * e), 1)) * (C['pid.X'] < 1.5)
+
 def compone(ruta, zona=None, semilla=3):
     """Devuelve día y noche (sRGB 0-1, sin cuadrícula)."""
     C = capas(ruta + '.exr'); L = capas(ruta + '_luz_.exr'); H, W = C['pid.X'].shape; ancho = W * CASILLAS / (zona[2] - zona[0]) if zona else W; e = ancho / 3072; r = np.random.default_rng(semilla); p_ = C['pid.X']; sol, cielo, cal = (np.maximum(rgb(L, k), 0) for k in ('sol', 'cielo', 'calido')); emite = lum(cal) > 1.6 * (1 + 3 * (C['pid.X'] < 3.5)); brillo = lum(cal)[..., None]; cal = np.where(emite[..., None], cal / np.maximum(brillo, 1e-3) * np.minimum(brillo, 2.2), cal); fuego = (p_ > 3.5) & (rgb(C, 'Diffuse Color').max(-1) < .01); alb = np.clip(rgb(C, 'Diffuse Color'), .004, 1); ao = C['Ambient Occlusion.R']; p = C['pid.X']
-    corta = lambda a: a if not zona else a[int(round((30 - zona[3]) * a.shape[1] / 24)):int(round((30 - zona[1]) * a.shape[1] / 24)), int(round(zona[0] * a.shape[1] / 24)):int(round(zona[2] * a.shape[1] / 24))]; enc = lambda a: cv2.resize(corta(a), (W, H), interpolation=cv2.INTER_AREA if corta(a).shape[1] > W else cv2.INTER_CUBIC)
+    corta = lambda a: a if not zona or a.shape == (H, W) else a[int(round((30 - zona[3]) * a.shape[1] / 24)):int(round((30 - zona[1]) * a.shape[1] / 24)), int(round(zona[0] * a.shape[1] / 24)):int(round(zona[2] * a.shape[1] / 24))]; enc = lambda a: cv2.resize(corta(a), (W, H), interpolation=cv2.INTER_AREA if corta(a).shape[1] > W else cv2.INTER_CUBIC)
     t = lineas(C, e, r)
     if os.path.exists(ruta + '_tinta.exr'): T = capas(ruta + '_tinta.exr'); fa = enc(T['FreeStyle.A'] if 'FreeStyle.A' in T else T['Freestyle.A']); vis = cv2.dilate((p < 1.5).astype('f4'), np.ones((3, 3))); t = np.maximum(t, np.clip(fa, 0, 1) * vis)
+    t = np.maximum(t, matas(C, e, r) * .55); raya, punto = rayado(C, L, e, r); t = np.maximum(t, np.maximum(raya * .2, punto * .12))
     nb = None; base = ruta.rsplit('/', 1)[0] + '/sin_niebla.exr'
     if os.path.exists(base): Q = capas(base); nb = cv2.GaussianBlur(enc(Q['Combined.A']), (0, 0), 9 * e)
     hoja = p > 1.5; tono = gris(r, H, W, 420 * e, 4)[..., None]; papel = gris(r, H, W, 3.2 * max(e, .5), 2); aguada = gris(r, H, W, 90 * e, 4); sale = []
     for noche in (False, True):
-        if noche: c = sol * (.030, .043, .080) + cielo * (.040, .055, .102) + cal * (1.25, 1.02, .85); expo = 1.55
-        else: c = sol * (1.1, .99, .82) + cielo * (.74, .76, .80) + cal * .5; expo = 1.18
+        if noche: c = sol * (.030, .043, .080) + cielo * (.040, .055, .102) + cal * (1.25, 1.02, .85); expo = 2.15
+        else: c = sol * (1.16, 1.02, .80) + cielo * (.74, .78, .86) + cal * (.95, .80, .62); expo = 1.34
         luz = lum(c / alb); m = manchas(luz * (1 + (aguada - .5) * .22)); c = c * (m / np.maximum(luz, 1e-3))[..., None] * (.38 + .62 * np.clip(ao * 1.25, 0, 1) ** 1.2)[..., None] * expo
         bri = cv2.GaussianBlur(np.minimum(cal, 6) * (lum(cal) > 1.2)[..., None], (0, 0), 26 * e) * (.5 if noche else .22) + cv2.GaussianBlur(np.minimum(cal, 6), (0, 0), 90 * e) * (.10 if noche else .03); c = c + bri * (1, .8, .6)
-        c = c * (1 + c * .06) / (1 + c * .62) * 1.38; c = np.clip(c, 0, 1) ** (1 / 2.2); g = lum(c)[..., None]; c = g + (c - g) * (.80 if not noche else .95)
+        c = c * (1 + c * .06) / (1 + c * .62) * 1.38; c = np.clip(c, 0, 1) ** (1 / 2.2); g = lum(c)[..., None]; c = g + (c - g) * (1.14 if not noche else 1.06)
         c = c * (1 + (tono - .5) * (.16, .10, .02)); c = c + (paso(.55, 0, g) * (.018, .004, .03) if not noche else paso(.4, 0, g) * (.0, .006, .035)) + paso(.45, 1, g) * (.025, .012, -.03)  # sombras malva, luces cálidas
         c = c.astype('f4'); k = kuwahara(c, max(2, round(4 * e))); q = np.where(hoja, .74, .36).astype('f4')[..., None]; c = k * q + c * (1 - q); c = c + (c - cv2.GaussianBlur(c, (0, 0), 2.2 * e)) * .55
         tin = np.array([.085, .052, .045]) if not noche else np.array([.022, .018, .035]); c = c + (tin - c) * (t * (.9 if not noche else .85))[..., None]

@@ -7,17 +7,28 @@ from math import cos, pi, sin
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import ciudad
-from acabado import capas, gris, guarda, kuwahara, lineas, lum, manchas, paso, rgb
+from acabado import capas, gris, guarda, kuwahara, lineas, lum, manchas, matas, paso, rayado, rgb
 SEPIA, CREMA, ROJO = (58, 42, 30), (240, 233, 208), (128, 48, 36); AQUI = os.path.dirname(os.path.abspath(__file__))
+
+def olas(C, e, r):
+    """Rizos de agua a plumilla: pares de arcos cortos, apretados por rachas."""
+    agua = (C['pid.X'] > 3.5).astype('u1'); H, W = agua.shape; agua = cv2.erode(agua, np.ones((3, 3)), iterations=max(1, round(9 * e))); g = gris(r, H, W, 420 * e, 3); o = np.zeros((H, W), 'u1'); n = 5200
+    for x, y, d in zip(r.integers(0, W, n), r.integers(0, H, n), r.random(n)):
+        if not agua[y, x] or d > (g[y, x] - .3) * 1.6: continue
+        l = r.uniform(10, 24) * e; t = np.linspace(-1, 1, 9)
+        for k in range(int(r.integers(1, 3))): P = np.stack([x + t * l * (1 - .3 * k) + k * 9 * e, y + k * 9 * e + 2.6 * e * np.sin(t * 3.6 + k)], 1); cv2.polylines(o, [(P * 16).astype('i4')], False, int(r.integers(110, 230)), max(1, round(1.7 * e)), cv2.LINE_AA, 4)
+    return o.astype('f4') / 255
 
 def pinta(ruta, semilla=3):
     """Capas del render → acuarela de día (sRGB 0-1)."""
     C, L = capas(ruta + '.exr'), capas(ruta + '_luz_.exr'); T = capas(ruta + '_tinta.exr'); H, W = C['pid.X'].shape; e = W / 3072; r = np.random.default_rng(semilla); sol, cielo = (np.maximum(rgb(L, k), 0) for k in ('sol', 'cielo')); alb = np.clip(rgb(C, 'Diffuse Color'), .004, 1); ao = C['Ambient Occlusion.R']; p = C['pid.X']
     t = lineas(C, e, r, .45) * np.where(p < 1.5, .8, .62); t = np.maximum(t, np.clip(T['FreeStyle.A'] if 'FreeStyle.A' in T else T['Freestyle.A'], 0, 1) * cv2.dilate((p < 1.5).astype('f4'), np.ones((3, 3))))
+    raya, punto = rayado(C, L, e, r, 8); t = np.clip(cv2.GaussianBlur(t, (0, 0), .9 * e) * 1.45, 0, 1); t = np.maximum(np.maximum(t, olas(C, e, r) * .5), np.maximum(matas(C, e, r, 3) * .9, np.maximum(raya * .55, punto * .42)))
     c = sol * (1.02, .96, .85) + cielo * (1.0, 1.0, .98); luz = lum(c / alb); c = c * (manchas(luz, 3.6, .5) / np.maximum(luz, 1e-3))[..., None] * (.34 + .66 * np.clip(ao * 1.2, 0, 1) ** 1.1)[..., None] * .96; c = np.clip(c * (1 + c * .06) / (1 + c * .62) * 1.38, 0, 1) ** (1 / 2.2)
-    g = lum(c)[..., None]; c = g + (c - g) * .88; k = kuwahara(c.astype('f4'), max(2, round(3 * e))); q = np.where(p > 1.5, .6, .25).astype('f4')[..., None]; c = k * q + c * (1 - q); c = c + (c - cv2.GaussianBlur(c, (0, 0), 1.8 * e)) * .5
-    c = c + (np.array([.20, .14, .10]) - c) * (t * .9)[..., None]  # tinta sepia
-    agua, grano = gris(r, H, W, 300 * e, 5), gris(r, H, W, 3 * max(e, .6), 2); c = c * np.array([1.02, 1.0, .945]) * (1 + (agua - .5) * .16)[..., None] + np.array([.022, .018, .0]); c = c * (1 + (grano - .5) * .11)[..., None]; return np.clip(c, 0, 1).astype('f4')
+    g = lum(c)[..., None]; c = g + (c - g) * 1.0; k = kuwahara(c.astype('f4'), max(2, round(3 * e))); q = np.where(p > 1.5, .6, .25).astype('f4')[..., None]; c = k * q + c * (1 - q); c = c + (c - cv2.GaussianBlur(c, (0, 0), 1.8 * e)) * .5
+    c = c + (c - cv2.GaussianBlur(c, (0, 0), 7 * e)) * .32  # contraste local
+    c = c + (np.array([.155, .11, .08]) - c) * (t * .92)[..., None]  # tinta sepia
+    agua, grano = gris(r, H, W, 300 * e, 5), gris(r, H, W, 3 * max(e, .6), 2); c = c * np.array([1.02, 1.0, .945]) * (1 + (agua - .5) * .16)[..., None] + np.array([.022, .018, .0]) + .05 * (1 - np.clip(c, 0, 1)) ** 2; c = c * (1 + (grano - .5) * .11)[..., None]; return np.clip(c, 0, 1).astype('f4')
 
 class Lienzo:
     """Dibujo vectorial en unidades del mapa (48 × 60, y hacia el norte), a doble tamaño para que el trazo salga limpio."""
@@ -32,7 +43,7 @@ class Lienzo:
         """Texto centrado con letras espaciadas, girado, sobre un halo de papel."""
         F = s.fuente(f, tam); an = [F.getlength(l) for l in t]; e = aire * tam * s.u; A = int(sum(an) + e * (len(t) - 1)); M = int(tam * s.u * 1.2); im = Image.new('L', (A + 2 * M, int(tam * s.u) + 2 * M), 0); d = ImageDraw.Draw(im); X = M
         for l, w in zip(t, an): d.text((X, im.height / 2), l, font=F, fill=255, anchor='lm'); X += w + e
-        m = np.asarray(im.rotate(giro, Image.BICUBIC, expand=True), 'f4') / 255; h = np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((5, 5))), (0, 0), tam * s.u * .17) * 2.3, 0, 1) * halo; X, Y = s.p(x, y); o = (int(X - m.shape[1] / 2), int(Y - m.shape[0] / 2))
+        m = np.asarray(im.rotate(giro, Image.BICUBIC, expand=True), 'f4') / 255; h = np.clip(cv2.GaussianBlur(cv2.dilate(m, np.ones((5, 5))), (0, 0), tam * s.u * .12) * 2.3, 0, 1) * halo; X, Y = s.p(x, y); o = (int(X - m.shape[1] / 2), int(Y - m.shape[0] / 2))
         for k, col in ((h, CREMA), (m, c)): z = Image.new('RGBA', (m.shape[1], m.shape[0]), (*col, 0)); z.putalpha(Image.fromarray((k * 255).astype('u1'))); s.im.alpha_composite(z, (max(0, o[0]), max(0, o[1])))
     def sobre(s, c): a = np.asarray(s.im.resize((s.W, s.H), Image.LANCZOS), 'f4') / 255; return c * (1 - a[..., 3:]) + a[..., :3] * a[..., 3:]
 
@@ -77,7 +88,7 @@ def textos(c, l, en):
     H, W = c.shape[:2]; u = W / ciudad.ANCHO; r = np.random.default_rng(6); y, x = np.mgrid[0:H, 0:W].astype('f4'); X, Y = x / u, (H - y) / u; n = (gris(r, H, W, 1.6 * u, 6) - .5) * 1.1; caja = lambda a, b, d, e: np.minimum(np.minimum(X - a, d - X), np.minimum(Y - b, e - Y)) + n
     A, B, D, E = 33.0, 1.5, 46.6, 16.0; T = (33.6, 54.3, 46.7, 58.5); k = np.maximum(paso(.0, .55, caja(A, B, D, E)), paso(.0, .55, caja(*T))); bor = np.maximum(np.exp(-((caja(A, B, D, E) - .1) / .1) ** 2), np.exp(-((caja(*T) - .1) / .1) ** 2)); c = papel(c * (1 - .2 * bor)[..., None], k, fuerza=.93)
     i = 1 if en else 0; l.rotulo((T[0] + T[2]) / 2, 56.8, ciudad.TITULO[i], 1.38, aire=.06, halo=0); l.rotulo((T[0] + T[2]) / 2, 55.2, ciudad.TITULO[2 + i], .62, f='fell-cursiva', aire=.02, halo=0); xm = (T[0] + T[2]) / 2; l.linea([(xm - 4.6, 55.8), (xm - .3, 55.8)], .025); l.linea([(xm + .3, 55.8), (xm + 4.6, 55.8)], .025); l.poli([(xm - .18, 55.8), (xm, 55.98), (xm + .18, 55.8), (xm, 55.62)], ROJO)
-    for q in ciudad.ROTULOS: nat = q[i] in ('Río Salvia', 'Sage River', 'Mar de las Gaviotas', 'Gull Sea', 'Camino Real', "King's Road"); l.rotulo(q[2], q[3], q[i] if nat else q[i].upper() if q[5] >= .8 else q[i], .95 * q[5] if not nat else q[5] * 1.05, q[4], 'fell-cursiva' if nat else 'cinzel-600' if q[5] >= .8 else 'fell-versalitas', (34, 66, 74) if 'Mar' in q[0] or 'Río' in q[0] else SEPIA, .12)
+    for q in ciudad.ROTULOS: nat = q[i] in ('Río Salvia', 'Sage River', 'Mar de las Gaviotas', 'Gull Sea', 'Camino Real', "King's Road"); l.rotulo(q[2], q[3], q[i] if nat else q[i].upper() if q[5] >= .8 else q[i], .84 * q[5] if not nat else q[5] * 1.05, q[4], 'fell-cursiva' if nat else 'cinzel-600' if q[5] >= .8 else 'fell-versalitas', (34, 66, 74) if 'Mar' in q[0] or 'Río' in q[0] else SEPIA, .12)
     l.rotulo((A + D) / 2, E - 1.05, 'Points of Interest' if en else 'Lugares de interés', .74, f='fell-versalitas', aire=.05, halo=0); X0, y0, s = [A + .75, A + 7.15], E - 2.0, .655; col = 0; yy = y0; antes = None; filas = 0
     for num, q in enumerate(ciudad.LUGARES, 1):
         if q[0] != antes:

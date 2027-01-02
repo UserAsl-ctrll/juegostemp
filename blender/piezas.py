@@ -5,7 +5,7 @@ import numpy as np
 from scipy.spatial import ConvexHull, HalfspaceIntersection
 
 TABLA, VIEJA, OSCURA, CLARA = '#7d6046', '#77695a', '#553d2b', '#a5815a'
-LONAS = ['#c9b995', '#b9a888', '#d3c6a6', '#a99f8c']; PIEDRA = ['#8b8d90', '#7c7f85', '#9a9a96', '#85817c']; TELAS = ['#7d2f2a', '#2f4f5e', '#5a6137', '#8a6a2e', '#553a56']
+LONAS = ['#d8c5a0', '#c9b48f', '#dfd0ae', '#bfb19a']; PIEDRA = ['#8b8d90', '#7c7f85', '#9a9a96', '#85817c']; TELAS = ['#7d2f2a', '#2f4f5e', '#5a6137', '#8a6a2e', '#553a56']
 
 # ------------------------------------------------------------------------------------------ madera
 def entablado(m, x, y, w, h, z=0, A=.2, col=TABLA, vieja=.5, hueco=.015, largo=2.2, fondo='#2b1f19', rotas=.06):
@@ -233,13 +233,21 @@ def carro(m, carga=True):
         with m.en(.4, .12, .47, 8): caja(m, .5, llena=['#a83c2a', '#c98a3a', '#7d8a3a'])
         with m.en(.5, -.3, .47, 30): rollo(m, .15)
 def rueda(m, r=.36): m.torno(0, 0, -.035, [(r - .06, 0), (r, 0), (r, .07), (r - .06, .07), (r - .06, 0)], 'madera', '#5d432f', 22, False); m.torno(0, 0, -.06, [(.07, 0), (.07, .12), (.002, .13)], 'madera', OSCURA, 10, False); [m.viga((0, 0, 0), (cos(a) * (r - .04), sin(a) * (r - .04), 0), .045) for a in np.arange(8) * pi / 4]
+def pliegues(m, sup, trazos, r=.011, n=12, afila=True):
+    """Arrugas a tinta sobre una lona: cada trazo va de (u, v) a (u, v) pegado a la superficie y se afila hacia la punta."""
+    for a, b in trazos:
+        if afila:
+            if m.r.random() < .22: continue
+            k = m.a(.45, 1.15); b = (a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + m.a(-.02, .02))
+        t = np.linspace(0, 1, n); U, V = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + (.012 * np.sin(t * pi) if afila else 0); P = np.stack([np.broadcast_to(c, t.shape) for c in sup(np.clip(U, 0, 1), np.clip(V, 0, 1))], 1) + (0, 0, .012); d = np.gradient(P, axis=0); q = np.stack([-d[:, 1], d[:, 0], 0 * t], 1); q /= np.linalg.norm(q, axis=1, keepdims=True) + 1e-9; g = (r * (1 - t) ** .7 + .002 if afila else np.full(n, r))[:, None]
+        i = np.arange(n - 1) * 2; m.pon(np.stack([P - q * g, P + q * g], 1).reshape(-1, 3), np.stack([i, i + 1, i + 3, i + 2], 1), 'trazo', '#35281d', orienta='arriba')
 def tienda(m, w=1.9, l=2.5, h=1.5, col=None, abierta=True):
     """Tienda a dos aguas: la lona cuelga entre la cumbrera y las estacas y se arruga donde tira cada viento."""
     col = col or m.uno(LONAS); f = m.r.uniform(0, 6.28, 8); nt = 4
     def sup(U, V):
         x = (U - .5) * 2; y = (V - .5) * l; a = np.abs(x); t = np.abs(((V * nt) % 1) - .5) * 2; Z = h * (1 - a) - .2 * np.sin(a * pi) * h * .55 - .05 * (1 - (2 * V - 1) ** 2) * (1 - a); tens = np.sin(V * nt * 2 * pi) * .03 * a; arr = .034 * np.sin(V * 34 + f[0] + a * 5) * np.exp(-((a - .15) / .25) ** 2) + .05 * np.sin((V + a * .35) * 23 + f[1]) * a * (1 - a) * 2 + .02 * np.sin(V * 61 + f[2]) * a; fes = .07 * (1 - t) * np.clip(a - .8, 0, 1) * 5
         return x * (w / 2 - fes * .6) + 0 * V, y * (1 + .03 * (1 - a)) , np.maximum(.03, Z + arr + tens + fes * .5)
-    m.manto(sup, 72, 84, 'lona', col)
+    m.manto(sup, 72, 84, 'lona', col); pliegues(m, sup, [((.5 + s * .02, v), (.5 + s * u, v + d)) for s in (-1, 1) for v, k in ((.02, 1), (.98, -1)) for u, d in ((.16, .05 * k), (.24, .12 * k), (.2, .2 * k), (.1, .26 * k))] + [((.5 + s * .47, v), (.5 + s * u, v + m.a(-.03, .03))) for s in (-1, 1) for v, u in ((.02, .3), (.25, .36), (.5, .33), (.75, .37), (.98, .3))]); pliegues(m, sup, [((.01, v), (.99, v)) for v in (.34, .67)], .005, 40, False)
     for s in (-1, 1): m.pon([(-w / 2 + .05, s * l / 2, .02), (w / 2 - .05, s * l / 2, .02), (0, s * (l / 2 - .03), h * .97)], np.array([[0, 1, 2]]), 'lona', col if s > 0 or not abierta else '#2a211b', orienta=None)
     m.tronco((0, -l / 2 - .22, h - .0), (0, l / 2 + .22, h - .0), .035)
     for s in (-1, 1): m.tronco((0, s * (l / 2 + .03), 0), (0, s * (l / 2 + .03), h + .12), .035); viento(m, (0, s * l / 2, h), (0, s * (l / 2 + .95), 0))
@@ -252,6 +260,7 @@ def pabellon(m, r=1.7, h=2.0, col='#c4b796', franja='#7d3a30'):
     n = 10; f = m.r.uniform(0, 6.28, 5); c1, c2 = lin(col), lin(franja)
     def sup(U, V):
         a = V * 2 * pi; gajo = np.abs(np.cos(a * n / 2)); R = r * U * (.93 + .07 * gajo); Z = h * (1 - U) ** 1.25 + .75 * np.clip(1 - (U - .0) * .0, 0, 1) * (U < 2) - .1 * (1 - gajo) * U + .018 * np.sin(a * 31 + f[0]) * U * (1 - U) * 4 + .02 * np.sin(a * 17 + U * 9 + f[1]) * U; return np.cos(a) * R, np.sin(a) * R, Z
+    pliegues(m, sup, [((.12, (i + .5) / n), (1, (i + .5) / n)) for i in range(n)], .006, 24, False); pliegues(m, sup, [((.98, ((i + .5) / n + k) % 1), (m.a(.6, .75), ((i + .5) / n + k * 2) % 1)) for i in range(n - 1) for k in (-.012, .012)] + [((.1, (i + .5 + k) / n), (m.a(.3, .45), (i + .5 + k * 1.3) / n)) for i in range(n - 1) for k in (-.2, .2)])
     m.manto(sup, 46, 241, 'lona', col, colores=lambda U, V: np.where((np.floor(V * n + .5) % 2 == 0)[..., None] & (U > .0)[..., None], c1, c1 * .55 + c2 * .45))
     def falda(U, V): a = V * 2 * pi; g = np.abs(np.cos(a * n / 2)); R = r * (.93 + .07 * g); return np.cos(a) * (R + .05 * (1 - U)), np.sin(a) * (R + .05 * (1 - U)), (.66 - .1 * (1 - g)) * U + .05 * np.abs(np.sin(a * n * 2)) * (U > .9)
     m.manto(falda, 6, 241, 'lona', col, orienta=None)

@@ -12,7 +12,7 @@ def lin(c):
     return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 DIFUSO = ('agua', 'espuma', 'llama', 'brasa')  # ni contorno ni nada: agua y fuego (pid + 4)
-SIN_TINTA = ('hoja', 'paja', 'tierra', *DIFUSO)  # lo que no lleva contorno por pieza (en la capa pid suman 2)
+SIN_TINTA = ('trazo', 'hoja', 'paja', 'tierra', *DIFUSO)  # lo que no lleva contorno por pieza (en la capa pid suman 2)
 
 class Malla:
     def __init__(s, semilla=1):

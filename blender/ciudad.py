@@ -8,7 +8,7 @@ from malla import Malla, lin
 from suelo import M, Suelo, curva, paso, ruido
 
 ANCHO, ALTO, SOMBRA = 48, 60, .45
-TRAZOS = (('contorno', 2.3, True, False, .9), ('aristas', 1.0, False, True, .5))
+TRAZOS = (('contorno', 3.3, True, False, .95), ('aristas', 1.4, False, True, .62))
 COSTA = [(6, 64), (8.6, 56), (6.8, 50.5), (7.2, 45), (8.4, 40), (9.8, 36.4), (11.6, 33.6), (11.5, 30.4), (11.3, 27), (11.2, 23.4), (9.2, 20.6), (8.3, 17), (10, 12.5), (14.4, 8), (18.4, 3.6), (20, -4)]
 RIO = [(30, 64), (31, 57), (33.3, 51), (32.4, 45.5), (28.6, 40.3), (24, 36.1), (18, 33.4), (13, 32), (6, 31.8)]
 MUROS = [[(7.5, 46.6), (11.3, 51), (19.2, 54), (26.5, 53.6), (31.7, 51.7)], [(34.9, 50.3), (38.8, 46), (41, 40), (41.6, 33.5), (41, 28), (38.5, 22.8), (33, 18.2), (26, 15.5), (18.5, 14.9), (12, 17), (9.4, 20.3)]]
@@ -60,7 +60,7 @@ class SueloCiudad(Suelo):
 
     def pinta(s):
         r, (H, W) = s.r, s.forma; rgb = lambda c: np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], 'f4'); liso = lambda c: np.broadcast_to(rgb(c), (H, W, 3)); mez = lambda a, b, k: a + (b - a) * (k[..., None] if isinstance(k, np.ndarray) else k); n = [ruido(r, (H, W), t * s.PX, 5) for t in (7, 1.6, .3)]; X, Y = s.XY
-        g = mez(liso('#98a377'), liso('#adb388'), paso(.3, .7, n[0])); g = mez(g, liso('#86936a'), paso(.5, .78, n[1]) * .7); g = mez(g, liso('#a89f7c'), paso(.15, -.6, s.dci) * paso(0, 1, s.dpa) * .6); g = mez(g, liso('#93a46a'), paso(.1, -.2, s.dpa) * .75); g = np.ascontiguousarray(g * (.94 + .12 * n[2][..., None])); rel = np.full((H, W), .5, 'f4')
+        g = mez(liso('#8fa466'), liso('#a9b67c'), paso(.3, .7, n[0])); g = mez(g, liso('#748c52'), paso(.45, .75, n[1]) * .8); g = mez(g, liso('#a89f7c'), paso(.15, -.6, s.dci) * paso(0, 1, s.dpa) * .45); s.denso = paso(.25, .55, np.maximum(np.exp(-((X - 35.5) / 6.5) ** 2 - ((Y - 34.5) / 9) ** 2), np.exp(-((X - 23) / 8.5) ** 4 - ((Y - 28.5) / 4.2) ** 4))) * paso(.0, -.5, s.dci) * paso(.2, .9, s.dpa) * paso(.3, .9, s.da); g = mez(g, s.adoquines(rgb) * np.array([.80, .79, .80], 'f4'), s.denso * (.72 + .28 * n[1])); g = mez(g, liso('#93a46a'), paso(.1, -.2, s.dpa) * .75); g = np.ascontiguousarray(g * (.94 + .12 * n[2][..., None])); rel = np.full((H, W), .5, 'f4')
         for c in CAMPOS: s.campo(g, rel, c, n)
         x, y = r.integers(0, W, 30000), r.integers(0, H, 30000)  # matas a plumilla: dos o tres trazos cortos
         for X0, Y0 in zip(x, y):
@@ -90,7 +90,7 @@ class SueloCiudad(Suelo):
     campos_ = None
     def campo(s, g, rel, c, n):
         x, y, l, w, a, tipo = c; X, Y = s.XY; s.campos_ = np.zeros(s.forma, bool) if s.campos_ is None else s.campos_; t = np.radians(a); R = hypot(l, w) / 2 + .5; i0, i1, j0, j1 = [int(np.clip(v * s.PX, 0, L)) for v, L in ((y + M - R, s.forma[0]), (y + M + R, s.forma[0]), (x + M - R, s.forma[1]), (x + M + R, s.forma[1]))]; z = np.s_[i0:i1, j0:j1]; u, v = (X[z] - x) * np.cos(t) + (Y[z] - y) * np.sin(t), -(X[z] - x) * np.sin(t) + (Y[z] - y) * np.cos(t); e = np.minimum(l / 2 - np.abs(u), w / 2 - np.abs(v)) + (n[1][z] - .5) * .35; e = np.minimum(e, np.minimum(s.dc[z] - .22, s.da[z] - .4)); m = paso(0, .08, e)
-        base, surco, sep = {'vid': ('#b9a878', '#8b8a58', .34), 'trigo': ('#cbb679', '#a8925a', .13), 'surcos': ('#a88f68', '#7d6748', .2), 'barbecho': ('#b3a67a', '#978a62', .16), 'huerta': ('#a79a6a', '#6f7f45', .26)}[tipo]; rgb = lambda c_: np.array([int(c_[i:i + 2], 16) for i in (1, 3, 5)], 'f4'); f = paso(.12, .42, np.abs((v / sep + (n[1][z] - .5) * .25) % 1 - .5)); col = rgb(base) + (rgb(surco) - rgb(base)) * f[..., None]; col = col * (.88 + .24 * n[1][z])[..., None]; g[z] += (col - g[z]) * m[..., None]; g[z] *= (1 - .35 * np.exp(-((e - .02) / .03) ** 2))[..., None]; rel[z] += m * (.25 - .5 * f); s.campos_[z] |= e > 0
+        base, surco, sep = {'vid': ('#b9a878', '#8b8a58', .34), 'trigo': ('#d2bd80', '#8d7544', .2), 'surcos': ('#b0946b', '#67523a', .24), 'barbecho': ('#b9ab7e', '#7f7350', .22), 'huerta': ('#a79a6a', '#6f7f45', .26)}[tipo]; rgb = lambda c_: np.array([int(c_[i:i + 2], 16) for i in (1, 3, 5)], 'f4'); comba = .55 * np.cos(u / l * 2.6 + a) + .03 * np.sin(u * 2.3 + v); o_ = np.abs(((v + comba) / sep + (n[1][z] - .5) * .22) % 1 - .5); f = paso(.12, .42, o_) if tipo in ('vid', 'huerta') else .5 * paso(.05, .3, o_) + .9 * paso(.34, .46, o_) * paso(.28, .5, n[1][z]); col = rgb(base) + (rgb(surco) - rgb(base)) * f[..., None]; col = col * (.88 + .24 * n[1][z])[..., None]; g[z] += (col - g[z]) * m[..., None]; g[z] *= (1 - .35 * np.exp(-((e - .02) / .03) ** 2))[..., None]; rel[z] += m * (.25 - .5 * f); s.campos_[z] |= e > 0
 
 def crea(semilla=11):
     m = Malla(semilla); S = SueloCiudad(semilla); z, r = S.z, m.r; Q = 16; oc = np.zeros((S.AL * Q, S.AN * Q), 'u1'); ch = lambda a: cv2.resize(a, oc.shape[::-1], interpolation=cv2.INTER_AREA)
@@ -157,7 +157,7 @@ def crea(semilla=11):
         with m.en(*a, 0, g): [m.caja(i * L / 5, -.3, -.5, L / 5 - .01, .62, .6, 'piedra', m.uno(p.SILLAR), .012, .004) for i in range(5)]; [m.tronco((x, -.2, 0), (x, -.2, .24), .05, seg=7) for x in (.5, 1.4)]
     for x, y, L, g in ((11.0, 29.9, 3.4, 176), (10.9, 27.6, 4.2, 180), (10.85, 25.2, 3.6, 184)):
         with m.en(x, y, .02, g): p.espigon(m, L)
-    for x, y, g, L, v in ((8.9, 28.8, 92, 3.0, 3), (8.4, 26.4, 4, 2.5, 2), (9.1, 24.2, 186, 2.2, 2), (3.4, 32.5, 28, 2.9, 3), (4.2, 15.6, -40, 2.1, 2)):
+    for x, y, g, L, v in ((8.5, 28.75, 3, 2.3, 2), (8.4, 26.4, 4, 2.5, 2), (9.1, 24.2, 186, 2.2, 2), (3.4, 32.5, 28, 2.9, 3), (4.2, 15.6, -40, 2.1, 2)):
         with m.en(x, y, -.1, g): p.barco(m, L, v)
     for x, y in ((10.3, 30.5), (9.6, 30.7), (10.2, 26.6), (9.7, 23.2), (7.6, 30.2), (6.3, 25.6), (8.0, 20.0), (14.6, 32.0), (17.6, 33.2), (20.5, 34.7), (29.3, 41.5), (5.9, 29.0), (21.2, 18.3)):
         with m.en(x, y, -.1, m.a(0, 360)): p.bote(m, m.a(.55, .8))
@@ -169,14 +169,19 @@ def crea(semilla=11):
 
     # --- casas a lo largo de las calles y luego en los huecos -----------------------------------------------------
     def barrio(x, y): return min(BARRIOS, key=lambda b: min(hypot(x - u, y - v) for u, v in BARRIOS[b]))
-    E = {'alta': ((1.05, 1.9), (.85, 1.2), (.55, .85), p.GRISES * 2 + p.ROJAS[:2], .74, 1.5), 'mercante': ((.8, 1.5), (.7, 1.02), (.5, .8), p.ROJAS, .97, 2.5), 'vieja': ((.55, 1.05), (.52, .85), (.4, .7), p.ROJAS[:4] + p.PARDAS + p.GRISES[2:3], .99, 5), 'mediana': ((.6, .95), (.5, .68), (.28, .36), p.PAJAS + p.PARDAS[:1], .8, 9), 'puerto': ((.9, 1.7), (.7, .95), (.45, .6), p.PARDAS + p.GRISES[:2], .93, 2)}; n = 0
+    E = {'alta': ((1.05, 1.9), (.85, 1.2), (.55, .85), p.GRISES * 2 + p.ROJAS[:2], .74, 1.5), 'mercante': ((.8, 1.5), (.7, 1.02), (.5, .8), p.ROJAS * 2 + p.PARDAS + p.GRISES[2:], 1, 2), 'vieja': ((.55, 1.05), (.52, .85), (.4, .7), p.ROJAS[:4] + p.PARDAS * 2 + p.GRISES[2:], 1, 3), 'mediana': ((.6, .95), (.5, .68), (.28, .36), p.PAJAS + p.PARDAS[:1], .8, 9), 'puerto': ((.9, 1.7), (.7, .95), (.45, .6), p.PARDAS + p.GRISES[:2], .93, 2)}; n = 0
     def levanta(x, y, b, w, d, g):
         nonlocal n
-        if b == 'mediana' and m.r.random() < .5: w = d = 1.15; f = lambda: p.madriguera(m, m.a(.44, .54))
-        else: f = lambda: p.casa(m, w, d, m.a(*E[b][2]), m.uno(E[b][3]), ala=m.a(.4, .7) if w > 1.15 and m.r.random() < .22 else None)
-        if not cabe(x, y, w, d, g, holg=.06 if b in ('vieja', 'mercante') else .12): return
+        f = lambda: p.casa(m, w, d, m.a(*E[b][2]), m.uno(E[b][3]), ala=m.a(.25, .5) * min(1, w) if w > .8 and m.r.random() < .34 else None)
+        if not cabe(x, y, w, d, g, holg=-.03 if b in ('vieja', 'mercante') else .1): return
         with m.en(x, y, z(x, y), g): f()
         n += 1
+    lomas = 0
+    for x, y in zip(r.uniform(26.5, 38, 900), r.uniform(17, 24.5, 900)):  # casas-colina de los medianos, antes que las demás
+        iy, ix = int((y + M) * Q), int((x + M) * Q)
+        if lomas < 9 and dentro[iy, ix] and barrio(x, y) == 'mediana' and cabe(x, y, 1.2, 1.3, 0, holg=.1):
+            with m.en(x, y, z(x, y), m.a(-25, 25)): p.madriguera(m, m.a(.5, .6))
+            lomas += 1
     for an, P in CALLES:
         c = curva(P, 20); L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c, axis=0).T))])
         for lado in (-1, 1):
@@ -189,13 +194,13 @@ def crea(semilla=11):
                     k = lado * (an / 2 + hol + D / 2); levanta(x - dy * k, y + dx * k, b, W, D, degrees(atan2(dy, dx)) + (180 if lado > 0 else 0) + m.a(-1, 1) * E[b][5])
                     if n > antes: break
                     W, D = W * .93, D * .93
-                t += (W * .5 + .35) if n > antes else .22
-    for vuelta in range(3):
+                t += (W * .5 + (.1 if b in ('vieja', 'mercante') else .35)) if n > antes else .12
+    for vuelta in range(6):
         for x, y in zip(r.uniform(8, 42, 5000), r.uniform(15, 54, 5000)):
             iy, ix = int((y + M) * Q), int((x + M) * Q)
             if not dentro[iy, ix] or parque[iy, ix] or oc[iy, ix]: continue
-            b = barrio(x, y); e = 1 - .17 * vuelta
-            if m.r.random() > {'alta': .2, 'mercante': .85, 'vieja': .85, 'mediana': .1, 'puerto': .3}[b]: continue
+            b = barrio(x, y); e = 1 - .1 * vuelta
+            if m.r.random() > {'alta': .2, 'mercante': 1, 'vieja': 1, 'mediana': .1, 'puerto': .3}[b]: continue
             levanta(x, y, b, m.a(*E[b][0]) * e, m.a(*E[b][1]) * e, degrees(atan2(-gx[iy, ix], gy[iy, ix])) + 180 + m.a(-1, 1) * E[b][5])
     for x, y, g in ((20.6, 56.0, 10), (21.9, 55.2, 15), (43.2, 35.4, 10), (43.0, 31.9, -5), (27.9, 12.9, 90), (25.0, 13.2, 80), (28.1, 9.0, 10), (24.6, 7.9, 60), (24.4, 5.6, 80), (34.6, 9.9, 20), (35.6, 10.7, -60), (41.4, 15.9, 60), (43.9, 24.2, 90), (19.2, 9.1, 40), (19.0, 7.2, -20), (44.3, 41.8, 80), (34.6, 5.9, 90), (27.3, 1.6, 90), (43.9, 17.1, 70)):
         if cabe(x, y, 1.1, .8, g):
@@ -242,15 +247,15 @@ def naturaleza(m, S, z, oc, cabe, dentro, parque, Q):
             with m.en(x, y, z(x, y)): f(m, *a)
             n += 1
     for cx, cy, s_, k in ((3, 0, 0, 0), (11.2, 54.4, 1.2, 26), (9.6, 48.6, .5, 5), (24.5, 55.6, 1.5, 22), (37, 50.4, 1.0, 16), (43.6, 44.6, 1.6, 34), (43.6, 38.2, .9, 14), (36.9, 19.0, .8, 12), (14.6, 11.0, 1.5, 24), (12.0, 13.8, 1.1, 18), (19.8, 13.6, 1.0, 14), (23.8, 9.6, .8, 9), (28.9, 8.0, 1.0, 12), (35.6, 12.6, 1.1, 16), (33.9, 15.6, .9, 14), (41.6, 9.0, 1.4, 20), (47, 16.9, 1.0, 14), (47.2, 25, .6, 8), (35.2, 1.4, 1.2, 16), (25.9, 1.0, .7, 8), (18.6, 6.2, 1.0, 14), (47, 6, 1.2, 14), (41.8, 24.6, .7, 8)):
-        for _ in range(k * 2): planta(cx + r.normal(0, s_ + .01), cy + r.normal(0, s_ + .01), p.arbol if r.random() < .8 else p.abeto, .55, m.a(.28, .5))
+        for _ in range(k * 2): planta(cx + r.normal(0, s_ + .01), cy + r.normal(0, s_ + .01), p.arbol if r.random() < .8 else p.abeto, .55, m.a(.34, .72))
     for x, y in zip(r.uniform(8, 48, 900), r.uniform(46, 60, 900)):
         if en(S.dv, x, y)[0] > -.6 and en(S.dm, x, y)[0] > .4 and en(S.da, x, y)[0] > .5 and r.random() < .24:
             with m.en(x, y, z(x, y) + .15): p.abeto(m, m.a(.3, .5))
     for x, y in zip(r.uniform(12, 26, 800), r.uniform(15, 24, 800)):  # parque
-        if parque[zona(x, y)] and r.random() < .55: planta(x, y, *((p.arbol, .6, m.a(.32, .55)) if r.random() < .6 else (p.arbusto_, .24, 0, 0, .12)))
+        if parque[zona(x, y)] and r.random() < .55: planta(x, y, *((p.arbol, .7, m.a(.42, .8)) if r.random() < .6 else (p.arbusto_, .24, 0, 0, .12)))
     for x, y in zip(r.uniform(8, 42, 9000), r.uniform(15, 54, 9000)):  # patios de la ciudad
         if dentro[zona(x, y)] and not parque[zona(x, y)]:
-            q = r.random(); planta(x, y, *((p.arbol, .42, m.a(.2, .36)) if q < .34 else (p.cipres, .25) if q < .42 else (p.arbusto_, .2, 0, 0, m.a(.07, .13))))
+            q = r.random(); planta(x, y, *((p.arbol, .46, m.a(.24, .46)) if q < .34 else (p.cipres, .25) if q < .42 else (p.arbusto_, .2, 0, 0, m.a(.07, .13))))
     for x, y in zip(r.uniform(0, 48, 1500), r.uniform(0, 58, 1500)):  # campo abierto
         if not dentro[zona(x, y)]: planta(x, y, *((p.arbol, .5, m.a(.22, .4)) if r.random() < .22 else (p.arbusto_, .22, 0, 0, m.a(.08, .15))))
     print('árboles y arbustos:', n)

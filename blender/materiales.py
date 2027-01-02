@@ -47,7 +47,7 @@ def crea(marco=(26, 32)):
     nuevo('roca', roca, .95, .55)
 
     def simple(a, b, fr, det=4, pos_=False): return lambda n, col, loc, pos: (lambda g: (n.por(col, n.rango(g, .3, .7, a, b)), g))(n.ruido(pos if pos_ else loc, fr, det, .3))
-    nuevo('liso', simple(.76, 1.2, 7), .8, .25); nuevo('metal', simple(.6, 1.35, 9), .42, .2, .6)[0].inputs['Metallic'].default_value = .55; nuevo('hoja', simple(.72, 1.3, 2.2, 3, True), .8, 0); nuevo('tejido', simple(.82, 1.14, 16), .95, .3); nuevo('hierba', simple(.8, 1.18, 9, 4, True), .95, .2); nuevo('piedra', simple(.66, 1.24, 6, 6), .95, .6)
+    nuevo('liso', simple(.76, 1.2, 7), .8, .25); nuevo('metal', simple(.6, 1.35, 9), .42, .2, .6)[0].inputs['Metallic'].default_value = .55; nuevo('hoja', simple(.72, 1.3, 2.2, 3, True), .8, 0); nuevo('trazo', simple(.9, 1.1, 5), 1, 0); nuevo('tejido', simple(.82, 1.14, 16), .95, .3); nuevo('hierba', simple(.8, 1.18, 9, 4, True), .95, .2); nuevo('piedra', simple(.66, 1.24, 6, 6), .95, .6)
     nuevo('paja', lambda n, col, loc, pos: (lambda g, h: (n.por(col, n.mul(n.rango(g, .3, .7, .7, 1.25), n.rango(h, .3, .7, .78, 1.18))), g))(n.ruido(n.esc(loc, 1, 20, 20), 2, 3), n.ruido(pos, 1.4, 3)), .9, .5)
     nuevo('espuma', simple(.9, 1.08, 5, 3, True), .6, 0)
     def lona(n, col, loc, pos):
