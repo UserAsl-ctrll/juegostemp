@@ -4,7 +4,7 @@ import { BIOMAS, CASILLAS_X as W, CASILLAS_Y as H } from './datos.js';
 import { azar, ruido } from './azar.js';
 import { ruta } from './ruta.js';
 
-export const VERSION = 1;
+export const VERSION = 2;  // 2: charca y pasos estrechos. Las partidas guardadas con la 1 siguen en su mapa de siempre
 /** Letras de `suelo`: qué hay en cada casilla. */
 export const SUELO = { hierba: 'h', bosque: 'b', orilla: 'g', risco: 'r', agua: 'a', camino: 'c', puente: 'p', rampa: 'e' };
 export const edificable = s => s === 'h' || s === 'b' || s === 'g';
@@ -13,13 +13,13 @@ const V8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]
 const paso = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** El primer intento que pasa la revisión. Con la misma semilla, siempre el mismo. */
-export function creaMundo(semilla) {
-  let m; for (let intento = 0; intento < 24; intento++) { m = plano(semilla, intento); m.fallos = revisa(m); if (!m.fallos.length) break; }
+export function creaMundo(semilla, version = VERSION) {
+  let m; for (let intento = 0; intento < 24; intento++) { m = plano(semilla, intento, version); m.fallos = revisa(m); if (!m.fallos.length) break; }
   const { fallos, ...mundo } = m; if (fallos.length) throw new Error(`semilla ${semilla}: ${fallos.join(', ')}`);
   return mundo;
 }
 
-function plano(semilla, intento) {
+function plano(semilla, intento, version) {
   const s = semilla * 31 + intento, r = azar(s, 'plan'), bioma = azar(semilla, 'bioma').uno(Object.keys(BIOMAS)), B = BIOMAS[bioma];
   const n = ruido(s, 'altura'), nb = ruido(s, 'bosque'), nr = ruido(s, 'rio'), idx = (x, y) => y * W + x, dentro = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const celdas = f => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f(x, y, y * W + x); };
@@ -68,6 +68,22 @@ function plano(semilla, intento) {
   const cerca = (t, d) => recursos.filter(([k, x, y]) => t(k) && lejos(x, y) < d).length, asegura = (t, tipo, minimo, d0, d1) => { for (let k = 0; k < 900 && cerca(t, d1) < minimo; k++) { const a = q() * 6.283, d = q.entre(d0, d1), x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d); if (libre(x, y)) pon(tipo(), x, y); } };
   asegura(t => t === 'mena', () => 'mena', 5, 7, 14); asegura(t => t === 'baya', () => 'baya', 6, 6, 13); asegura(t => t === 'roble' || t === 'pino' || t === 'seco', especie, 46, 6, 15);
 
+  // Una charca fuera de la muralla, donde no corte ningún camino: a ras de suelo, o al fondo de una hoya si la tierra es alta.
+  let charca = null;
+  if (version >= 2) {
+    const a = azar(s, 'charca'), sitios = []; celdas((x, y) => { const d = lejos(x, y); if (d > 12.5 && d < 25 && Math.abs(y - cy) < 15) sitios.push([x, y, d + a() * 5 + 30 * nivel[idx(x, y)] + 3 * Math.max(0, Math.abs(y - cy) - 8)]); }); sitios.sort((p, q) => p[2] - q[2]);
+    // primero se busca sitio para una grande; si no cabe en ningún lado, una pequeña
+    for (const [x0, y0, , talla] of [...sitios.map(q => [...q, 2.1]), ...sitios.map(q => [...q, 1.45])]) {
+      const k = nivel[idx(x0, y0)], R = talla * a.entre(.9, 1.15), vaso = [], borde = []; if (k > 1) continue; let vale = true;
+      for (let y = y0 - 4; y <= y0 + 4 && vale; y++) for (let x = x0 - 5; x <= x0 + 5; x++) { const d = Math.hypot((x - x0) * .78, y - y0) + .7 * n(x * .6, y * .6, 1); if (d > R + 1.3) continue; if (!dentro(x - 1, y - 1) || !dentro(x + 1, y + 1) || !edificable(suelo[idx(x, y)]) || nivel[idx(x, y)] !== k || lejos(x, y) < 11.5) { vale = false; break; } if (d < R) vaso.push([x, y]); }
+      if (!vale || vaso.length < 6) continue; for (const [x, y] of vaso) { const c = idx(x, y); suelo[c] = 'a'; agua[c] = 1; nivel[c] = 0; }
+      for (const [x, y] of vaso) for (const [i, j] of V8) { const c = idx(x + i, y + j); if (!agua[c]) { suelo[c] = k ? 'r' : 'g'; borde.push(c); } } const fuera = new Set([...borde, ...vaso.map(([x, y]) => idx(x, y))]);
+      for (let i = recursos.length - 1; i >= 0; i--) if (fuera.has(idx(recursos[i][1], recursos[i][2]))) recursos.splice(i, 1); charca = { centro: [x0, y0], casillas: vaso.length }; break;
+    }
+  }
+  // Pasos estrechos: puentes y rampas por los que pasa un camino. Cerrarlos es lo más barato para defenderse.
+  const pasos = []; for (const via of caminos) for (let i = 1; i < via.length; i++) { const [x, y] = via[i], t = suelo[idx(x, y)]; if (t !== 'p' && t !== 'e') continue; const p = pasos.find(q => q.tipo === (t === 'p' ? 'puente' : 'rampa') && Math.hypot(q.hasta[0] - x, q.hasta[1] - y) < 2.5); if (p) p.hasta = [x, y]; else if (!pasos.some(q => Math.hypot(q.desde[0] - x, q.desde[1] - y) < 2.5)) pasos.push({ tipo: t === 'p' ? 'puente' : 'rampa', desde: via[i - 1], hasta: [x, y] }); }
+
   // 6. Dónde se puede construir y por dónde irá la muralla (con sus puertas donde cruza un camino).
   const zonas = [], visto = new Uint8Array(W * H);
   celdas((x0, y0, c0) => {
@@ -79,7 +95,7 @@ function plano(semilla, intento) {
   const nm = ruido(s, 'muralla'), recinto = (x, y) => { const a = Math.atan2(y - cy, x - cx); return Math.hypot(x - cx, (y - cy) * .94) < 9.6 + .8 * nm(Math.cos(a) * 1.3, Math.sin(a) * 1.3, 2); }, muralla = [], puertas = [];
   celdas((x, y, c) => { if (!recinto(x, y) || V8.every(([i, j]) => recinto(x + i, y + j))) return; if (suelo[c] === 'c' || suelo[c] === 'e' || suelo[c] === 'p') puertas.push([x, y, Math.abs(x - cx) > Math.abs(y - cy) ? 'v' : 'h']); else if (edificable(suelo[c])) muralla.push([x, y]); });
   const filas = f => Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => f(idx(x, y))).join(''));
-  return { version: VERSION, semilla, intento, bioma, paleta: B, ancho: W, alto: H, encajado, inicio: [cx, cy], nivel: filas(c => nivel[c]), suelo: filas(c => suelo[c]), puentes: Object.entries(puente).map(([c, o]) => [c % W, c / W | 0, o]), caminos, entradas, zonas, muralla, puertas, recursos };
+  return { version, semilla, intento, bioma, paleta: B, ancho: W, alto: H, encajado, inicio: [cx, cy], nivel: filas(c => nivel[c]), suelo: filas(c => suelo[c]), puentes: Object.entries(puente).map(([c, o]) => [c % W, c / W | 0, o]), caminos, entradas, charca, pasos, zonas, muralla, puertas, recursos };
 }
 
 /** Lo que tiene que cumplir un plano para que se pueda jugar. */

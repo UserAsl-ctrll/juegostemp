@@ -15,6 +15,7 @@
     "semillas:map": "node test/map/semillas.ts",
     "colonia": "npx http-server colonia -p 8081 -c-1",
     "colonia:mapa": "node colonia/gen.mjs",
+    "colonia:lamina": "node colonia/lamina.mjs",
     "colonia:arte": "bash blender/juego.sh",
     "colonia:test": "node --test test/colonia.test.mjs && node test/colonia-ui.mjs",
     "colonia:apk": "cd android && ./gradlew assembleColoniaRelease && cp app/build/outputs/apk/colonia/release/app-colonia-release.apk ../../tierra-de-tinta.apk"

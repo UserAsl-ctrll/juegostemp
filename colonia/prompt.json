@@ -1,0 +1,5 @@
+{
+  "biomes": { "valle": "temperate valley", "otono": "autumn forest", "nieve": "snowy highlands", "canon": "red rock canyon", "marjal": "misty marshland" },
+  "prompt": "Top-down 2.5D vertical view tabletop RPG survival map, hand-drawn ink linework with rich painterly digital shading, Dungeon Mapster and Crossland art style, seed {SEED}, biome {BIOMA}, terrain layout generated from heightmap noise seed {SEED}, rocky cliffs, olive-green grass patches, muddy dirt paths, small water pond, natural choke points for a minion colony to build walls and farms, dense environmental clutter (boulders, bushes, logs, stumps), muted earthy palette, dramatic warm torchlight contrast, deep ambient occlusion shadows, subtle square tactical grid overlay, ultra-detailed 4k, no text, no watermark, no flat vector shapes.",
+  "negative_prompt": "flat vector, cartoon clipart, simple shapes, untextured, orthographic flat 2D, blurry, low detail, modern buildings, text, UI, watermark, top-down flat icons."
+}

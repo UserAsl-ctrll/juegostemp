@@ -144,6 +144,7 @@ Juego vertical de colonia y supervivencia en `colonia/`. Controlas a un héroe; 
 npm run colonia                        # jugar en http://localhost:8081/#7   (7 = semilla)
 npm run colonia:mapa -- 7 > mapa.json  # el plano de una semilla: niveles, suelo, caminos, recursos y zonas de obra
 npm run colonia:mapa -- 7 --dibuja     # el mismo plano en texto
+npm run colonia:lamina -- 7 laminas 16:9   # lámina 4K y mapas para ControlNet (1:1 o 16:9)
 npm run colonia:test                   # reglas, 300 semillas e interfaz con dedos simulados
 npm run colonia:apk                    # ../tierra-de-tinta.apk (necesita android/firma)
 PYTHON=ruta/a/python npm run colonia:arte   # volver a dibujar el arte; necesita bpy, pillow, numpy, scipy, opencv y OpenEXR
@@ -159,6 +160,20 @@ Sin dependencias ni compilación: son ficheros estáticos que se publican tal cu
 | `relieve.js`, `motor.js`, `sombreado.js` | Terreno por capas, sombras, fuego, agua, tinta, cuadrícula y niebla (WebGL 2) |
 | `escena.js` | Traduce la partida a piezas, luces y efectos |
 | `main.js`, `entrada.js`, `sonido.js` | Cámara, menús, guardado, controles y sonido |
+
+### Láminas y ControlNet
+
+`colonia:lamina` escribe, para una semilla (unos 20 s):
+
+| Fichero | Qué es |
+|---|---|
+| `…_image.png` | Lámina del terreno virgen, 3840 × 3840 o 3840 × 2160, 80 px por casilla, con cuadrícula |
+| `…_depth.png`, `…_normal.png` | Profundidad (blanco = cerca) y normales (OpenGL, Y hacia arriba), casadas al píxel con la lámina |
+| `…_depth_terrain_only.png`, `…_normal_terrain_only.png` | Lo mismo solo con el relieve, para que la IA invente la vegetación |
+| `….json` | `seed`, `biome`, `pixels_per_tile`, `grid_width`, `grid_height`, origen, cámara y pasos estrechos. También van dentro de cada PNG |
+| `…_prompt.txt`, `…_map.json` | El prompt con la semilla y el bioma puestos, y el plano de juego |
+
+El texto del prompt se cambia en `colonia/prompt.json`. La semilla fija el terreno; en la IA hay que fijar además su propia semilla.
 
 **Añadir un edificio:** modélalo en `blender/modulos.py`, ejecuta `npm run colonia:arte` y añade su línea en `EDIFICIOS` y `MENU` de `datos.js`.
 **Cambiar la dificultad:** edita `oleada` en `datos.js` y mira el resultado con `node test/colonia-bot.mjs 1 12` (jugando) y `node test/colonia-bot.mjs 1 10 parado` (sin tocar nada).

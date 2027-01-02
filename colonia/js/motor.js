@@ -3,7 +3,7 @@ import { CASILLAS_X as W, CASILLAS_Y as H, SUBE } from './datos.js';
 import { LARGO } from './relieve.js';
 import * as P from './sombreado.js';
 
-const TROZO = 14, RES = 1024, MAX_TROZOS = 10, MARGEN = .8;    // casillas por trozo; píxeles de su lado; cuántos se guardan; casillas de sobra alrededor
+const TROZO = 14, MARGEN = .8;                                  // casillas por trozo; casillas de sobra alrededor
 export const POR_PIEZA = 20, POR_LUZ = 8, POR_EFECTO = 12;     // números por instancia
 
 export async function cargaArte(base = 'assets/') {
@@ -12,7 +12,8 @@ export async function cargaArte(base = 'assets/') {
   return { color, relieve, suelo, sueloRel, atlas };
 }
 
-export function creaMotor(lienzo, arte) {
+/** `res` y `max`: detalle del suelo ya pintado y cuántos trozos se guardan. Las láminas piden más que el juego. */
+export function creaMotor(lienzo, arte, { res: RES = 1024, max: MAX_TROZOS = 10 } = {}) {
   const gl = lienzo.getContext('webgl2', { alpha: false, antialias: false, depth: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('Este aparato no tiene WebGL 2');
   const medio = gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
   const compila = ([v, f]) => {
@@ -75,8 +76,10 @@ export function creaMotor(lienzo, arte) {
     },
     /** Se repinta el suelo de esas casillas (obra nueva, tierra pisada). */
     ensucia(x0, y0, x1, y1) { for (const q of trozos.values()) { const c = camDe(q.i, q.j); if (x1 > c[0] - c[2] - 1 && x0 < c[0] + c[2] + 1 && y1 > c[1] - c[3] - 1 && y0 < c[1] + c[3] + 3) q.sucio = true; } },
+    /** Los mapas de relieve del último cuadro, sobre el lienzo y casados píxel a píxel con él. `zs`: altura que será negro y blanco. */
+    mapa(cual, { mx, my }, zs) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, lienzo.width, lienzo.height); usa('mapas', { u1: F.g1, uZona: [mx / (mx + MARGEN), my / (my + MARGEN)], uCual: cual === 'normal' ? 1 : 0, uZ: zs }); entero(); },
     /** Un cuadro. cam: centro y medio marco visible, en casillas proyectadas. */
-    cuadro({ x, y, mx, my, w, h, piezas, nPiezas, luces, nLuces, efectos, nEfectos, t, luz, obra, niebla }) {
+    cuadro({ x, y, mx, my, w, h, piezas, nPiezas, luces, nLuces, efectos, nEfectos, t, luz, obra, niebla, rejilla = .13 }) {
       reloj++; medidas(w, h); const MX = mx + MARGEN, MY = my + MARGEN, cam = [x, y, MX, MY], zona = [mx / MX, my / MY];
       const i0 = Math.max(0, Math.floor((x - MX) / TROZO)), i1 = Math.min(Math.ceil(W / TROZO) - 1, Math.floor((x + MX) / TROZO)), j0 = Math.max(-1, Math.floor((y - MY + 1) / TROZO)), j1 = Math.min(Math.ceil(H / TROZO), Math.floor((y + MY + 1) / TROZO)), ver = [];
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = trozoEn(i, j, true); if (q.sucio) pintaTrozo(q, i, j); ver.push(q); }
@@ -86,7 +89,7 @@ export function creaMotor(lienzo, arte) {
       gl.viewport(0, 0, F.w2, F.h2); gl.bindFramebuffer(gl.FRAMEBUFFER, F.fs); usa('sombra', { u1: F.g1, uRuido: tRuido, uCam: cam, uSol: luz.sol, uLado: [F.w2, F.h2] }); entero();
       gl.bindFramebuffer(gl.FRAMEBUFFER, F.fl); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 1]); if (nLuces) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); usa('luz', { uCam: cam, u1: F.g1, uRuido: tRuido, uRango: rango }); pinta(vLuz, luces, nLuces); gl.disable(gl.BLEND); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); const LW = lienzo.width, LH = lienzo.height; gl.viewport(0, 0, LW, LH); const B = mundo.paleta;
-      usa('final', { u0: F.g0, u1: F.g1, uSombra: F.s, uLuz: F.l, uRuido: tRuido, uVisto: tVisto, uMarca: tMarca, uCam: cam, uMapa: [W, H], uPix: [w, h], uZona: zona, uSol: luz.sol, uCSol: luz.cSol, uCCielo: luz.cCielo, uClara: B.agua[0], uHonda: B.agua[1], uCNiebla: B.niebla, uT: t, uNoche: luz.noche, uRango: rango, uRejilla: obra ? .34 : .13, uObra: obra, uNiebla: niebla }); entero();
+      usa('final', { u0: F.g0, u1: F.g1, uSombra: F.s, uLuz: F.l, uRuido: tRuido, uVisto: tVisto, uMarca: tMarca, uCam: cam, uMapa: [W, H], uPix: [w, h], uZona: zona, uSol: luz.sol, uCSol: luz.cSol, uCCielo: luz.cCielo, uClara: B.agua[0], uHonda: B.agua[1], uCNiebla: B.niebla, uT: t, uNoche: luz.noche, uRango: rango, uRejilla: obra ? .34 : rejilla, uObra: obra, uNiebla: niebla }); entero();
       if (nEfectos) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); usa('efecto', { uCam: [x, y, mx, my], u1: F.g1, uRuido: tRuido, uT: t, uZona: zona }); pinta(vEfecto, efectos, nEfectos); gl.disable(gl.BLEND); }
     },
   };

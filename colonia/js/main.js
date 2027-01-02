@@ -1,7 +1,7 @@
 // Une las piezas: carga, bucle, cámara, marcador, menú de obra y partida guardada.
 import { CASILLAS_X as W, CASILLAS_Y as H, SUBE, PASO, DIA, JORNADA, EDIFICIOS, MENU, HEROE, NOCHES_PARA_GANAR } from './datos.js';
 import { aSemilla } from './azar.js';
-import { creaMundo } from './mundo.js';
+import { creaMundo, VERSION } from './mundo.js';
 import { creaJuego } from './sim.js';
 import { creaRelieve } from './relieve.js';
 import { cargaArte, creaMotor } from './motor.js';
@@ -22,7 +22,7 @@ function monta(semilla, guardada) {
   if (guardada) { escena.visto.fill(0); } const h = J.e.heroe; cam = { x: h.x, y: h.y - relieve.altura(h.x, h.y) * SUBE }; escena.antes(); location.hash = J.e.semilla;
 }
 const guarda = () => { if ((modo === 'juego' || modo === 'pausa') && J && !J.e.fin) try { localStorage.setItem(CLAVE, JSON.stringify(J.e)); } catch { /* sin sitio: se sigue jugando */ } };
-const lee = () => { try { const e = JSON.parse(localStorage.getItem(CLAVE)); return e?.version === 1 ? e : null; } catch { return null; } };
+const lee = () => { try { const e = JSON.parse(localStorage.getItem(CLAVE)); return e?.version >= 1 && e.version <= VERSION ? e : null; } catch { return null; } };
 function pon(m) { modo = m; $('titulo').hidden = m !== 'titulo'; $('hud').hidden = m === 'titulo'; $('menu').hidden = m !== 'pausa' && m !== 'fin'; if (m !== 'juego') { cierraObra(); $('casa').hidden = true; } }
 function titulo() { const g = lee(); pon('titulo'); $('seguir').hidden = !g; if (g) $('seguir').textContent = `Seguir: día ${Math.floor(g.t / JORNADA) + 1}, semilla ${g.semilla}`; $('semilla').value = J.e.semilla; cuentaTierra(); }
 function cuentaTierra() { $('tierra').textContent = `${J.mundo.paleta.nombre}, ${J.mundo.encajado ? 'río encajado entre riscos' : 'río de llanura'}`; }

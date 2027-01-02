@@ -3,7 +3,7 @@
 import { CASILLAS_X as W, CASILLAS_Y as H, PASO, DIA, JORNADA, NOCHES_PARA_GANAR, EDIFICIOS, HEROE, PEON, ENEMIGOS, RECURSOS, INICIO, oleada } from './datos.js';
 import { azar } from './azar.js';
 import { ruta, campo } from './ruta.js';
-import { creaMundo, edificable, transitable } from './mundo.js';
+import { creaMundo, edificable, transitable, VERSION } from './mundo.js';
 
 const cerca = (l, d, tope) => { let m = null; for (const q of l) { const k = d(q); if (k < tope) { tope = k; m = q; } } return m; };
 const COSAS = ['madera', 'piedra', 'comida'], hyp = Math.hypot, celda = (x, y) => Math.floor(y) * W + Math.floor(x);
@@ -12,8 +12,8 @@ const clase = t => esArbol(t) ? 'arbol' : t;
 const OFICIO = { arbol: 'lenador', mena: 'cantero', baya: 'granjero', cosechar: 'granjero', construir: 'obrero', reparar: 'obrero' };
 
 export function creaJuego(semilla, guardada) {
-  const mundo = creaMundo(guardada ? guardada.semilla : semilla), suelo = mundo.suelo.join(''), nivel = mundo.nivel.join(''), [cx, cy] = mundo.inicio;
-  const e = guardada ?? { version: 1, semilla, t: 0, sig: 1, azar: 1, recursos: { madera: INICIO.madera, piedra: INICIO.piedra, comida: INICIO.comida }, heroe: null, peones: [], enemigos: [], edificios: [], nodos: [], flechas: [], auto: true, fin: null, libre: false, porVenir: [], noche: 0, llegada: 20, hambre: 0, visto: new Array(W * H).fill(0), talados: 0, caidos: 0, abatidos: 0 };
+  const mundo = guardada ? creaMundo(guardada.semilla, guardada.version) : creaMundo(semilla), suelo = mundo.suelo.join(''), nivel = mundo.nivel.join(''), [cx, cy] = mundo.inicio;
+  const e = guardada ?? { version: VERSION, semilla, t: 0, sig: 1, azar: 1, recursos: { madera: INICIO.madera, piedra: INICIO.piedra, comida: INICIO.comida }, heroe: null, peones: [], enemigos: [], edificios: [], nodos: [], flechas: [], auto: true, fin: null, libre: false, porVenir: [], noche: 0, llegada: 20, hambre: 0, visto: new Array(W * H).fill(0), talados: 0, caidos: 0, abatidos: 0 };
   const J = { e, mundo, sucesos: [], cambios: 0 };             // `cambios` sube cuando cambia lo construido
   const ocupa = new Int32Array(W * H), nodoEn = new Int32Array(W * H).fill(-1); let acecho = null, acechoDe = -1, r = null, presupuesto = 0;
   const azarSim = () => { r ??= azar(e.semilla, 'sim' + Math.floor(e.t)); return r(); };

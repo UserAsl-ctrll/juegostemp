@@ -101,6 +101,11 @@ void main() {
   c *= 1. - .30 * smoothstep(.45, .95, length((v - .5) * vec2(1.05, 1.))); c *= .965 + .07 * R(gl_FragCoord.xy / 256.).a; o = vec4(pow(clamp(c, 0., 1.), vec3(1. / 1.06)), 1.);
 }`];
 
+/** Profundidad (blanco = más cerca de la cámara) o normales (X a la derecha, Y hacia arriba, Z hacia la cámara). */
+export const mapas = [PLANO, COMUN + `
+in vec2 v; out vec4 o; uniform sampler2D u1; uniform vec2 uZona, uZ; uniform float uCual;
+void main() { vec3 g = texture(u1, (v - .5) * uZona + .5).rgb; if (uCual < .5) { o = vec4(vec3(clamp((alto(g.b) - uZ.x) / (uZ.y - uZ.x), 0., 1.)), 1.); return; } vec2 n = g.rg * 2. - 1.; o = vec4(normalize(vec3(n, sqrt(max(.02, 1. - dot(n, n))))) * .5 + .5, 1.); }`];
+
 /** Fuego, humo, chispas, polvo y hojas. */
 export const efecto = [COMUN + `uniform vec4 uCam; layout(location=0) in vec2 a; layout(location=1) in vec4 aP; layout(location=2) in vec4 aQ; layout(location=3) in vec4 aC; out vec2 v, w; flat out vec4 vQ, vC; flat out float vz; void main() { v = a; vQ = aQ; vC = aC; vz = aP.z; float ca = cos(aQ.z), sa = sin(aQ.z); vec2 d = a * aP.w * (aQ.x < .5 ? vec2(.62, 1.) : vec2(1.)); d = vec2(d.x * ca - d.y * sa, d.x * sa + d.y * ca); vec2 p = vec2(aP.x, aP.y - aP.z * K) + d; if (aQ.x < .5) p.y -= aP.w * .72; ${AL_CUADRO} w = gl_Position.xy * .5 + .5; }`, COMUN + `
 in vec2 v, w; flat in vec4 vQ, vC; flat in float vz; out vec4 o; uniform sampler2D u1, uRuido; uniform float uT; uniform vec2 uZona;
