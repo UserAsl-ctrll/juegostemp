@@ -61,6 +61,7 @@ def crea(marco=(26, 32)):
     for nombre, col, f in (('llama', (1, .36, .07), 16), ('brasa', (1, .18, .03), 7)):
         m = bpy.data.materials.new(nombre); n = N(m); e = n.t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = f; o = n.t.nodes.new('ShaderNodeOutputMaterial'); n.t.links.new(e.outputs[0], o.inputs[0]); v = n.t.nodes.new('ShaderNodeOutputAOV'); v.aov_name = 'pid'; n.t.links.new(n('Attribute', attribute_name='pid', sal=2), v.inputs[1]); M[nombre] = m
     for nombre, rug in (('tierra', .97), ('agua', .22)):  # pintados aparte (suelo.py): imagen de color y de relieve en coordenadas de mapa
+        if f'{nombre}.color' not in bpy.data.images: continue
         def f(n, col, loc, pos, q=nombre):
             im = lambda s: n('TexImage', n('VectorMath', n.esc(pos, fx, fy, 0), (fx, fy, 0), operation='ADD'), image=bpy.data.images[f'{q}.{s}'], interpolation='Cubic', extension='EXTEND')
             return im('color'), im('relieve')

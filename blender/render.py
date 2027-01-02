@@ -12,9 +12,10 @@ INCLINA = math.radians(12)  # la cámara mira 12° por debajo de la vertical: se
 escena = None  # el módulo del mapa: escena (campamento) o ciudad
 
 def prepara(ancho, muestras, mapa='escena'):
-    global escena; escena = importlib.import_module(mapa)
+    global escena, INCLINA; escena = importlib.import_module(mapa); INCLINA = math.radians(getattr(escena, 'INCLINA', 12))
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; t = time.time()
     m, suelo = escena.crea(); print(f'piezas {time.time() - t:.0f} s', flush=True); M = materiales((escena.ANCHO + 2, escena.ALTO + 2)); n = m.vuelca(M); print(f'{n / 1e6:.2f} M caras, {len(m.luces)} luces, {time.time() - t:.0f} s', flush=True)
+    for o in bpy.data.objects: o.is_holdout = getattr(escena, 'TRANSPARENTE', False) and o.name.startswith('suelo.')  # piezas sueltas: el suelo tapa y rebota luz, pero no sale
     v = s.view_layers[0]
     for g in ('sol', 'cielo', 'calido'): v.lightgroups.add(name=g)
     w = bpy.data.worlds.new('cielo'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.62, .76, 1, 1); w.node_tree.nodes['Background'].inputs[1].default_value = 1; w.lightgroup = 'cielo'
@@ -22,7 +23,7 @@ def prepara(ancho, muestras, mapa='escena'):
     for i, (p, e, c, r, g) in enumerate(m.luces): l = bpy.data.lights.new(f'f{i}', 'POINT'); l.energy = e; l.color = c; l.shadow_soft_size = r; o = bpy.data.objects.new(l.name, l); o.location = p; o.lightgroup = 'calido'; s.collection.objects.link(o)
     # cámara ortográfica inclinada; el píxel se ensancha 1/cos para que el suelo siga siendo una cuadrícula exacta
     W, H = escena.ANCHO, escena.ALTO; c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.sensor_fit = 'HORIZONTAL'; c.ortho_scale = W; c.clip_end = 200; o = bpy.data.objects.new('c', c); o.location = (W / 2, H / 2 - 50 * math.sin(INCLINA), 50 * math.cos(INCLINA)); o.rotation_euler = (INCLINA, 0, 0); s.collection.objects.link(o); s.camera = o
-    R = s.render; R.engine = 'CYCLES'; R.resolution_x = ancho; R.resolution_y = ancho * H // W; R.pixel_aspect_x = 1 / math.cos(INCLINA); R.use_persistent_data = True; C = s.cycles; C.device = 'CPU'; C.samples = muestras; C.use_adaptive_sampling = True; C.adaptive_threshold = .03; C.use_denoising = False; C.max_bounces = 3; C.diffuse_bounces = 2; C.glossy_bounces = 1; C.transmission_bounces = 0; C.caustics_reflective = C.caustics_refractive = False; C.sample_clamp_indirect = 3; C.use_light_tree = True; s.view_settings.view_transform = 'Raw'
+    R = s.render; R.engine = 'CYCLES'; R.resolution_x = ancho; R.resolution_y = round(ancho * H / W); R.film_transparent = getattr(escena, 'TRANSPARENTE', False); R.pixel_aspect_x = 1 / math.cos(INCLINA); R.use_persistent_data = True; C = s.cycles; C.device = 'CPU'; C.samples = muestras; C.use_adaptive_sampling = True; C.adaptive_threshold = .03; C.use_denoising = False; C.max_bounces = 3; C.diffuse_bounces = 2; C.glossy_bounces = 1; C.transmission_bounces = 0; C.caustics_reflective = C.caustics_refractive = False; C.sample_clamp_indirect = 3; C.use_light_tree = True; s.view_settings.view_transform = 'Raw'
     v.use_pass_z = v.use_pass_normal = v.use_pass_diffuse_color = v.use_pass_ambient_occlusion = True; w.light_settings.distance = .9; a = v.aovs.add(); a.name = 'pid'; a.type = 'VALUE'; w.light_settings.distance = getattr(escena, 'SOMBRA', .9)
     I = R.image_settings; hasattr(I, 'media_type') and setattr(I, 'media_type', 'MULTI_LAYER_IMAGE'); I.file_format = 'OPEN_EXR_MULTILAYER'; I.color_depth = '16'; I.exr_codec = 'ZIP'
     return s

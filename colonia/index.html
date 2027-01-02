@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tierra de Tinta</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="css/colonia.css">
+</head>
+<body>
+<canvas id="mapa"></canvas>
+<canvas id="rotulos"></canvas>
+
+<div id="hud" hidden>
+  <div id="arriba">
+    <ul id="bienes"><li data-k="madera" data-i="pila_madera"><b>0</b></li><li data-k="piedra" data-i="pila_piedra"><b>0</b></li><li data-k="comida" data-i="sacos"><b>0</b></li><li data-k="gente" data-i="lenador_s_anda0"><b>0</b></li></ul>
+    <div id="reloj"><canvas id="esfera" width="112" height="112"></canvas><span id="dia"></span></div>
+  </div>
+  <div id="vida" aria-label="Vida del héroe"><i></i></div>
+  <p id="aviso" role="status"></p>
+  <div id="palanca" aria-hidden="true"><i></i></div>
+  <div id="mandos">
+    <button id="pausa" type="button" aria-label="Pausa"></button>
+    <button id="obra" type="button" aria-label="Construir" data-i="solar_icono"></button>
+    <button id="accion" type="button" aria-label="Actuar"></button>
+  </div>
+</div>
+
+<section id="taller" aria-label="Construir" hidden>
+  <div id="planos"></div>
+  <div id="ficha"><p id="detalle"></p><div><button id="hecho" type="button">Cerrar</button><button id="poner" type="button" class="fuerte">Construir aquí</button></div></div>
+  <label id="capataz"><input type="checkbox" checked><span>El capataz decide qué construir cuando tú no mandas nada</span></label>
+</section>
+
+<section id="casa" class="hoja" role="dialog" aria-labelledby="casat" hidden><h2 id="casat"></h2><p id="casap"></p><div><button id="derribar" type="button">Derribar</button><button id="casax" type="button" class="fuerte">Cerrar</button></div></section>
+
+<section id="titulo" class="hoja">
+  <h1>Tierra de Tinta</h1>
+  <p>Un mapa en blanco, un fuego y cuatro peones. Levanta la colonia de día y defiéndela siete noches.</p>
+  <button id="seguir" type="button" class="fuerte" hidden></button>
+  <form id="nueva"><label for="semilla">Semilla del mapa: un número o una palabra</label><div><input id="semilla" type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="azar" type="button" aria-label="Otra semilla al azar">Otra</button></div><p id="tierra"></p><button id="empezar" type="submit" class="fuerte">Empezar aquí</button></form>
+  <p id="carga">Preparando tintas…</p>
+</section>
+
+<section id="menu" class="hoja" role="dialog" aria-labelledby="menut" hidden>
+  <h2 id="menut"></h2><p id="menup"></p>
+  <button id="vuelve" type="button" class="fuerte"></button>
+  <div><button id="mudo" type="button"></button><button id="bajar" type="button">Guardar plano (JSON)</button><button id="salir" type="button">Salir al inicio</button></div>
+</section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

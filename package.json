@@ -5,14 +5,19 @@
   "scripts": {
     "art": "node art/paint.mjs 10",
     "icono": "node art/icon.mjs",
-    "apk": "cd android && ./gradlew assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../../risco-del-aguila.apk",
+    "apk": "cd android && ./gradlew assembleRiscoRelease && cp app/build/outputs/apk/risco/release/app-risco-release.apk ../../risco-del-aguila.apk",
     "dev": "npx http-server game -p 8080 -c-1",
     "test": "node test/play.mjs && node test/touch.mjs && node test/back.mjs && node test/aldeas.mjs",
     "semillas": "node test/semillas.mjs",
     "gen-map": "node src/map/cli.ts",
     "test:map": "node --test test/map/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "semillas:map": "node test/map/semillas.ts"
+    "semillas:map": "node test/map/semillas.ts",
+    "colonia": "npx http-server colonia -p 8081 -c-1",
+    "colonia:mapa": "node colonia/gen.mjs",
+    "colonia:arte": "bash blender/juego.sh",
+    "colonia:test": "node --test test/colonia.test.mjs && node test/colonia-ui.mjs",
+    "colonia:apk": "cd android && ./gradlew assembleColoniaRelease && cp app/build/outputs/apk/colonia/release/app-colonia-release.apk ../../tierra-de-tinta.apk"
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",

@@ -135,3 +135,33 @@ Salen `ciudad_dm_es`, `ciudad_dm_en` (barrios, escala y leyenda 1-24) y `ciudad_
 - `ciudad.py`: costa, río, murallas, calles, barrios, campos y **todos los textos** (`ROTULOS`, `LUGARES`, `TITULO`). Las casas se reparten solas a lo largo de las calles según el barrio.
 - `piezas_ciudad.py`: casas, murallas, palacio, catedral, barcos, árboles… a escala de ciudad.
 - `cartografia.py`: acuarela, marco, rosa de los vientos, escala, leyenda y rótulos. Cambiar un texto no exige volver a renderizar.
+
+# Tierra de Tinta: la colonia
+
+Juego vertical de colonia y supervivencia en `colonia/`. Controlas a un héroe; los peones talan, pican, cultivan y construyen solos. Siete noches de ataques. La semilla (número o palabra) decide toda la tierra.
+
+```bash
+npm run colonia                        # jugar en http://localhost:8081/#7   (7 = semilla)
+npm run colonia:mapa -- 7 > mapa.json  # el plano de una semilla: niveles, suelo, caminos, recursos y zonas de obra
+npm run colonia:mapa -- 7 --dibuja     # el mismo plano en texto
+npm run colonia:test                   # reglas, 300 semillas e interfaz con dedos simulados
+npm run colonia:apk                    # ../tierra-de-tinta.apk (necesita android/firma)
+PYTHON=ruta/a/python npm run colonia:arte   # volver a dibujar el arte; necesita bpy, pillow, numpy, scipy, opencv y OpenEXR
+```
+
+Sin dependencias ni compilación: son ficheros estáticos que se publican tal cual.
+
+| Fichero de `colonia/js` | Qué hace |
+|---|---|
+| `datos.js` | **Todos los números**: costes, vidas, oleadas, duración del día, colores de cada bioma |
+| `mundo.js` | Semilla → plano JSON (alturas, río, riscos, caminos, recursos, zonas) |
+| `sim.js` | Las reglas: peones, capataz, obras, ataques. No sabe nada de dibujo |
+| `relieve.js`, `motor.js`, `sombreado.js` | Terreno por capas, sombras, fuego, agua, tinta, cuadrícula y niebla (WebGL 2) |
+| `escena.js` | Traduce la partida a piezas, luces y efectos |
+| `main.js`, `entrada.js`, `sonido.js` | Cámara, menús, guardado, controles y sonido |
+
+**Añadir un edificio:** modélalo en `blender/modulos.py`, ejecuta `npm run colonia:arte` y añade su línea en `EDIFICIOS` y `MENU` de `datos.js`.
+**Cambiar la dificultad:** edita `oleada` en `datos.js` y mira el resultado con `node test/colonia-bot.mjs 1 12` (jugando) y `node test/colonia-bot.mjs 1 10 parado` (sin tocar nada).
+**Ver un momento concreto:** `node test/colonia-foto.mjs carpeta 7:425:17` (semilla, segundo de partida y casillas a lo ancho).
+
+El arte es propio, modelado y entintado con Blender. El terreno base sale del mapa de alturas y del sombreado, no de una IA de imágenes.

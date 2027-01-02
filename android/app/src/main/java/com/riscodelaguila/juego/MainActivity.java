@@ -19,7 +19,7 @@ import android.webkit.WebViewClient;
 import java.io.IOException;
 import java.util.Map;
 
-/** Pantalla única: muestra el juego, que viaja dentro del APK. Todo el juego está en /game. */
+/** Pantalla única: muestra el juego, que viaja dentro del APK. El contenido es /game o /colonia, según la variante. */
 public class MainActivity extends Activity {
     // Dominio reservado por Google para contenido local: nunca sale a la red, y así se guardan las partidas.
     private static final String HOST = "appassets.androidplatform.net";

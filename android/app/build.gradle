@@ -9,12 +9,28 @@ android {
     namespace 'com.riscodelaguila.juego'
     compileSdk 36
     defaultConfig {
-        applicationId 'com.riscodelaguila.juego'
         minSdk 26
         targetSdk 36
-        versionCode 4          // súbelo en 1 con cada actualización
-        versionName '1.3'
     }
+    // Dos juegos, una sola app de Android: cambia el contenido, el nombre, el icono y la orientación.
+    // El juego web ES el contenido: no hay copia que mantener. Sube versionCode en 1 con cada actualización.
+    flavorDimensions = ['juego']
+    productFlavors {
+        risco {
+            applicationId 'com.riscodelaguila.juego'
+            versionCode 4
+            versionName '1.3'
+            manifestPlaceholders = [giro: 'sensorLandscape']
+        }
+        colonia {
+            applicationId 'com.riscodelaguila.colonia'
+            versionCode 1
+            versionName '1.0'
+            manifestPlaceholders = [giro: 'portrait']
+        }
+    }
+    sourceSets.risco.assets.srcDirs = ['../../game']
+    sourceSets.colonia.assets.srcDirs = ['../../colonia']
     signingConfigs {
         if (f.exists()) release {
             storeFile rootProject.file('firma/risco.jks')
@@ -30,8 +46,6 @@ android {
             if (f.exists()) signingConfig signingConfigs.release
         }
     }
-    // El juego web ES el contenido de la app: no hay copia que mantener.
-    sourceSets.main.assets.srcDirs = ['../../game']
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     androidResources { noCompress 'webp', 'woff2' }
 }
